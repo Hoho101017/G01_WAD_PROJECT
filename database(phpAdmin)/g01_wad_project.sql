@@ -1,0 +1,331 @@
+-- phpMyAdmin SQL Dump
+-- version 5.2.1
+-- https://www.phpmyadmin.net/
+--
+-- Host: 127.0.0.1
+-- Generation Time: Dec 07, 2026 at 07:03 PM
+-- Server version: 10.4.32-MariaDB
+-- PHP Version: 8.2.12
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "+00:00";
+
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8mb4 */;
+
+--
+-- Database: `g01_wad_project`
+--
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `administrator`
+--
+
+CREATE TABLE `administrator` (
+  `ADMIN_ID` int(20) NOT NULL,
+  `ADMIN_PASSWORD` varchar(20) NOT NULL,
+  `ADMIN_USERNAME` varchar(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `assignment`
+--
+
+CREATE TABLE `assignment` (
+  `BOOKING_ID` int(11) NOT NULL,
+  `WORKER_ID` varchar(20) NOT NULL,
+  `ASSIGNMENT_WAGE` float DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `booking`
+--
+
+CREATE TABLE `booking` (
+  `BOOKING_ID` int(11) NOT NULL,
+  `CUSTOMER_ID` varchar(20) DEFAULT NULL,
+  `SERVICE_ID` int(11) DEFAULT NULL,
+  `BOOKING_DATE` date DEFAULT NULL,
+  `SERVICE_DATE` date DEFAULT NULL,
+  `SERVICE_TIME` time DEFAULT NULL,
+  `SERVICE_ADDRESS` varchar(100) DEFAULT NULL,
+  `SERVICE_DURATION` enum('4 hours','8hours') DEFAULT NULL,
+  `ADDITIONAL_NOTES` varchar(200) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `cleaning_service`
+--
+
+CREATE TABLE `cleaning_service` (
+  `SERVICE_ID` int(11) NOT NULL,
+  `SERVICE_PRICE` float DEFAULT NULL,
+  `SERVICE_TYPE` enum('R','D','M','C') DEFAULT NULL,
+  `SERVICE_DESCRIPTION` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `customize_cleaning`
+--
+
+CREATE TABLE `customize_cleaning` (
+  `SERVICE_ID` int(11) NOT NULL,
+  `CLEANING_AREA` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `deep_cleaning`
+--
+
+CREATE TABLE `deep_cleaning` (
+  `SERVICE_ID` int(11) NOT NULL,
+  `INTENSITY_LEVEL` enum('Standard','Heavy') DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `move_in_out_cleaning`
+--
+
+CREATE TABLE `move_in_out_cleaning` (
+  `SERVICE_ID` int(11) NOT NULL,
+  `WORKER_NUMBER` int(2) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `payment`
+--
+
+CREATE TABLE `payment` (
+  `PAYMENT_ID` int(11) NOT NULL,
+  `BOOKING_ID` int(11) DEFAULT NULL,
+  `PAYMENT_METHOD` enum('Online Banking','e-Wallet') DEFAULT NULL,
+  `PAYMENT_AMOUNT` float DEFAULT NULL,
+  `PAYMENT_DATETIME` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `public_user`
+--
+
+CREATE TABLE `public_user` (
+  `GUEST_ID` varchar(20) NOT NULL,
+  `ENTERED_AT` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `receipt`
+--
+
+CREATE TABLE `receipt` (
+  `RECEIPT_ID` int(11) NOT NULL,
+  `PAYMENT_ID` int(11) DEFAULT NULL,
+  `COMPANY_NAME` varchar(26) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `registered_member`
+--
+
+CREATE TABLE `registered_member` (
+  `CUSTOMER_ID` varchar(20) NOT NULL,
+  `CUSTOMER_NAME` varchar(100) NOT NULL,
+  `CUSTOMER_PHONE` varchar(15) NOT NULL,
+  `CUSTOMER_ADDRESS` varchar(100) NOT NULL,
+  `CUSTOMER_EMAIL` varchar(50) NOT NULL,
+  `CUSTOMER_PASSWORD` varchar(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `regular_cleaning`
+--
+
+CREATE TABLE `regular_cleaning` (
+  `SERVICE_ID` int(11) NOT NULL,
+  `SPECIAL_REQUEST` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `worker`
+--
+
+CREATE TABLE `worker` (
+  `WORKER_ID` varchar(20) NOT NULL,
+  `WORKER_NAME` varchar(100) DEFAULT NULL,
+  `WORKER_PHONE` varchar(15) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Indexes for dumped tables
+--
+
+--
+-- Indexes for table `administrator`
+--
+ALTER TABLE `administrator`
+  ADD PRIMARY KEY (`ADMIN_ID`);
+
+--
+-- Indexes for table `assignment`
+--
+ALTER TABLE `assignment`
+  ADD PRIMARY KEY (`BOOKING_ID`,`WORKER_ID`),
+  ADD KEY `FK_ASSIGNMENT_WORKER` (`WORKER_ID`);
+
+--
+-- Indexes for table `booking`
+--
+ALTER TABLE `booking`
+  ADD PRIMARY KEY (`BOOKING_ID`),
+  ADD KEY `FK_BOOKING_CUSTOMER` (`CUSTOMER_ID`),
+  ADD KEY `FK_BOOKING_SERVICE` (`SERVICE_ID`);
+
+--
+-- Indexes for table `cleaning_service`
+--
+ALTER TABLE `cleaning_service`
+  ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `customize_cleaning`
+--
+ALTER TABLE `customize_cleaning`
+  ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `deep_cleaning`
+--
+ALTER TABLE `deep_cleaning`
+  ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `move_in_out_cleaning`
+--
+ALTER TABLE `move_in_out_cleaning`
+  ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `payment`
+--
+ALTER TABLE `payment`
+  ADD PRIMARY KEY (`PAYMENT_ID`),
+  ADD KEY `FK_PAYMENT_BOOKING` (`BOOKING_ID`);
+
+--
+-- Indexes for table `public_user`
+--
+ALTER TABLE `public_user`
+  ADD PRIMARY KEY (`GUEST_ID`);
+
+--
+-- Indexes for table `receipt`
+--
+ALTER TABLE `receipt`
+  ADD PRIMARY KEY (`RECEIPT_ID`),
+  ADD KEY `FK_RECEIPT_PAYMENT` (`PAYMENT_ID`);
+
+--
+-- Indexes for table `registered_member`
+--
+ALTER TABLE `registered_member`
+  ADD PRIMARY KEY (`CUSTOMER_ID`);
+
+--
+-- Indexes for table `regular_cleaning`
+--
+ALTER TABLE `regular_cleaning`
+  ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `worker`
+--
+ALTER TABLE `worker`
+  ADD PRIMARY KEY (`WORKER_ID`);
+
+--
+-- Constraints for dumped tables
+--
+
+--
+-- Constraints for table `assignment`
+--
+ALTER TABLE `assignment`
+  ADD CONSTRAINT `FK_ASSIGNMENT_BOOKING` FOREIGN KEY (`BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`),
+  ADD CONSTRAINT `FK_ASSIGNMENT_WORKER` FOREIGN KEY (`WORKER_ID`) REFERENCES `worker` (`WORKER_ID`);
+
+--
+-- Constraints for table `booking`
+--
+ALTER TABLE `booking`
+  ADD CONSTRAINT `FK_BOOKING_CUSTOMER` FOREIGN KEY (`CUSTOMER_ID`) REFERENCES `registered_member` (`CUSTOMER_ID`),
+  ADD CONSTRAINT `FK_BOOKING_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
+
+--
+-- Constraints for table `customize_cleaning`
+--
+ALTER TABLE `customize_cleaning`
+  ADD CONSTRAINT `FK_CUSTOMIZE_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
+
+--
+-- Constraints for table `deep_cleaning`
+--
+ALTER TABLE `deep_cleaning`
+  ADD CONSTRAINT `FK_DEEP_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
+
+--
+-- Constraints for table `move_in_out_cleaning`
+--
+ALTER TABLE `move_in_out_cleaning`
+  ADD CONSTRAINT `FK_MOVE_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
+
+--
+-- Constraints for table `payment`
+--
+ALTER TABLE `payment`
+  ADD CONSTRAINT `FK_PAYMENT_BOOKING` FOREIGN KEY (`BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`);
+
+--
+-- Constraints for table `receipt`
+--
+ALTER TABLE `receipt`
+  ADD CONSTRAINT `FK_RECEIPT_PAYMENT` FOREIGN KEY (`PAYMENT_ID`) REFERENCES `payment` (`PAYMENT_ID`);
+
+--
+-- Constraints for table `regular_cleaning`
+--
+ALTER TABLE `regular_cleaning`
+  ADD CONSTRAINT `FK_REGULAR_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
+COMMIT;
+
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
