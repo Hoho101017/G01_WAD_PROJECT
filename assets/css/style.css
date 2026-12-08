@@ -97,6 +97,35 @@ h1, h2, h3, h4, h5 {
     border-color: var(--white);
 }
 
+}
+
+<!-- WHATSAPP BUTTON STYLING -->
+.whatsapp-float {
+    display: flex !important;
+    width: 50px !important;
+    height: 50px !important;
+    margin: 20px 0 15px auto;
+    justify-content: center;
+    align-items: center;
+}
+
+.whatsapp-float img {
+    width: 50px !important;
+    height:50px !important;
+    max-width: 50px !important;
+    object-fit: contain;
+    display: block;
+}
+
+.whatsapp-float:hover {
+    transform: scale(1.1);
+}
+
+.whatsapp-float img {
+    width: 50%;
+    height: 50%;
+    object-fit: contain;
+    display: block;
 *{
 
     box-sizing: border-box;

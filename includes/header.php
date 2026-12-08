@@ -23,10 +23,6 @@ $role = $_SESSION['role'] ?? 'public';
                 Services
             </a>
 
-            <a class="nav-link" href="index.php?page=booking">
-                Booking
-            </a>
-
             <a class="nav-link" href="index.php?page=cart">
                 Cart
             </a>

@@ -14,8 +14,7 @@ $sql = "
         cs.SERVICE_DESCRIPTION,
         rc.SPECIAL_REQUEST,
         dc.INTENSITY_LEVEL,
-        mc.WORKER_NUMBER,
-        cc.CLEANING_AREA
+        mc.WORKER_NUMBER
     FROM cleaning_service cs
     LEFT JOIN regular_cleaning rc
         ON cs.SERVICE_ID = rc.SERVICE_ID
@@ -23,8 +22,6 @@ $sql = "
         ON cs.SERVICE_ID = dc.SERVICE_ID
     LEFT JOIN move_in_out_cleaning mc
         ON cs.SERVICE_ID = mc.SERVICE_ID
-    LEFT JOIN customize_cleaning cc
-        ON cs.SERVICE_ID = cc.SERVICE_ID
     ORDER BY cs.SERVICE_ID ASC
 ";
 
@@ -60,12 +57,6 @@ if ($result) {
                 $detailLabel = 'Number of Workers';
                 break;
 
-            case 'C':
-                $serviceName = 'Customized Cleaning';
-                $additionalDetail = $row['CLEANING_AREA'];
-                $detailLabel = 'Cleaning Area';
-                break;
-
             default:
                 $serviceName = 'Housekeeping Service';
                 $additionalDetail = '';
@@ -87,62 +78,6 @@ if ($result) {
             'detail_label' => $detailLabel,
             'detail_value' => $additionalDetail
         ];
-
-    }
-
-}
-
-
-// ADD SERVICE TO SESSION CART
-
-$cartMessage = '';
-
-if (
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-    && isset($_POST['add_to_cart'])
-) {
-
-    $serviceId = filter_input(
-        INPUT_POST,
-        'service_id',
-        FILTER_VALIDATE_INT
-    );
-
-    if (
-        $serviceId !== false
-        && $serviceId !== null
-        && isset($services[$serviceId])
-    ) {
-
-        $selectedService = $services[$serviceId];
-
-        if (!isset($_SESSION['cart'])) {
-            $_SESSION['cart'] = [];
-        }
-
-        // Add the service or increase its quantity
-        if (isset($_SESSION['cart'][$serviceId])) {
-
-            $_SESSION['cart'][$serviceId]['quantity']++;
-
-        } else {
-
-            $_SESSION['cart'][$serviceId] = [
-                'service_id' => $selectedService['id'],
-                'service_name' => $selectedService['name'],
-                'price' => $selectedService['price'],
-                'price_label' => $selectedService['price_label'],
-                'quantity' => 1
-            ];
-
-        }
-
-        $cartMessage = $selectedService['name']
-            . ' has been added to your cart.';
-
-    } else {
-
-        $cartMessage = 'Invalid service selected.';
 
     }
 
@@ -174,31 +109,6 @@ if (
         </div>
 
     </div>
-
-
-    <!-- Add to Cart Notification -->
-
-    <?php if ($cartMessage !== ''): ?>
-
-        <div class="alert alert-info alert-dismissible fade show"
-             role="alert">
-
-            <?php echo htmlspecialchars($cartMessage); ?>
-
-            <a href="index.php?page=cart"
-               class="alert-link ms-2">
-                View Cart
-            </a>
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert">
-            </button>
-
-        </div>
-
-    <?php endif; ?>
-
 
     <!-- SEARCH SERVICES -->
 
@@ -282,26 +192,14 @@ if (
 
                                 </button>
 
+                                <!-- Book Button -->
 
-                                <!-- Add to Cart Button -->
+				<a href="index.php?page=booking&service_id=<?php echo urlencode((string)$service['id']); ?>"
+   					class="btn btn-primary btn-sm w-100">
 
-                                <form method="POST"
-                                      action="index.php?page=services"
-                                      class="flex-fill">
+    				Book
 
-                                    <input type="hidden"
-                                           name="service_id"
-                                           value="<?php echo htmlspecialchars((string)$service['id']); ?>">
-
-                                    <button
-                                        type="submit"
-                                        name="add_to_cart"
-                                        value="1"
-                                        class="btn btn-primary btn-sm w-100">
-
-                                        Add to Cart
-
-                                    </button>
+				</a>
 
                                 </form>
 
