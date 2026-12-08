@@ -22,6 +22,9 @@
 body {
     background-color: var(--background-color);
     color: var(--text-color);
+    margin: 0;
+    width: 100%;
+
 }
 
 /* Buttons */
@@ -45,6 +48,11 @@ h1, h2, h3, h4, h5 {
     background-color: var(--white);
     border: 1px solid #BAE6FD;
     border-radius: 12px;
+
+    width: 100%;
+    max-width: 400px;
+    padding: 25px;
+    margin: 20px auto;
 }
 
 /* Footer */
@@ -118,4 +126,42 @@ h1, h2, h3, h4, h5 {
     height: 50%;
     object-fit: contain;
     display: block;
+*{
+
+    box-sizing: border-box;
+}
+
+.container{
+    width: 100%;
+    padding: 20px;
+    margin: 0 auto;
+    max-width: 1200px;
+ 
+}
+
+.service-container{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
+    .service-container{
+        grid-template-columns: 1fr;
+    }
+}
+
+.button {
+    display: inline-block;
+    background-color: #0284C7;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.button:hover {
+    background-color: #075985;
 }
