@@ -2,10 +2,10 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- 主机： 127.0.0.1
--- 生成日期： 2026-12-08 04:45:09
--- 服务器版本： 10.11.19-MariaDB
--- PHP 版本： 8.5.13
+-- Host: 127.0.0.1
+-- Generation Time: Dec 08, 2026 at 07:07 AM
+-- Server version: 10.11.19-MariaDB
+-- PHP Version: 8.5.13
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,13 +18,13 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- 数据库： `wad_project`
+-- Database: `wad_project`
 --
 
 -- --------------------------------------------------------
 
 --
--- 表的结构 `administrator`
+-- Table structure for table `administrator`
 --
 
 CREATE TABLE `administrator` (
@@ -34,7 +34,7 @@ CREATE TABLE `administrator` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- 转存表中的数据 `administrator`
+-- Dumping data for table `administrator`
 --
 
 INSERT INTO `administrator` (`ADMIN_ID`, `ADMIN_PASSWORD`, `ADMIN_USERNAME`) VALUES
@@ -43,7 +43,7 @@ INSERT INTO `administrator` (`ADMIN_ID`, `ADMIN_PASSWORD`, `ADMIN_USERNAME`) VAL
 -- --------------------------------------------------------
 
 --
--- 表的结构 `assignment`
+-- Table structure for table `assignment`
 --
 
 CREATE TABLE `assignment` (
@@ -55,7 +55,7 @@ CREATE TABLE `assignment` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `booking`
+-- Table structure for table `booking`
 --
 
 CREATE TABLE `booking` (
@@ -73,7 +73,7 @@ CREATE TABLE `booking` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `cleaning_service`
+-- Table structure for table `cleaning_service`
 --
 
 CREATE TABLE `cleaning_service` (
@@ -86,7 +86,7 @@ CREATE TABLE `cleaning_service` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `customize_cleaning`
+-- Table structure for table `customize_cleaning`
 --
 
 CREATE TABLE `customize_cleaning` (
@@ -97,7 +97,7 @@ CREATE TABLE `customize_cleaning` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `deep_cleaning`
+-- Table structure for table `deep_cleaning`
 --
 
 CREATE TABLE `deep_cleaning` (
@@ -108,7 +108,7 @@ CREATE TABLE `deep_cleaning` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `move_in_out_cleaning`
+-- Table structure for table `move_in_out_cleaning`
 --
 
 CREATE TABLE `move_in_out_cleaning` (
@@ -119,7 +119,7 @@ CREATE TABLE `move_in_out_cleaning` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `payment`
+-- Table structure for table `payment`
 --
 
 CREATE TABLE `payment` (
@@ -133,7 +133,7 @@ CREATE TABLE `payment` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `public_user`
+-- Table structure for table `public_user`
 --
 
 CREATE TABLE `public_user` (
@@ -144,7 +144,7 @@ CREATE TABLE `public_user` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `receipt`
+-- Table structure for table `receipt`
 --
 
 CREATE TABLE `receipt` (
@@ -156,7 +156,7 @@ CREATE TABLE `receipt` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `registered_member`
+-- Table structure for table `registered_member`
 --
 
 CREATE TABLE `registered_member` (
@@ -169,7 +169,7 @@ CREATE TABLE `registered_member` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- 转存表中的数据 `registered_member`
+-- Dumping data for table `registered_member`
 --
 
 INSERT INTO `registered_member` (`CUSTOMER_ID`, `CUSTOMER_NAME`, `CUSTOMER_PHONE`, `CUSTOMER_ADDRESS`, `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD`) VALUES
@@ -179,7 +179,7 @@ INSERT INTO `registered_member` (`CUSTOMER_ID`, `CUSTOMER_NAME`, `CUSTOMER_PHONE
 -- --------------------------------------------------------
 
 --
--- 表的结构 `regular_cleaning`
+-- Table structure for table `regular_cleaning`
 --
 
 CREATE TABLE `regular_cleaning` (
@@ -190,7 +190,7 @@ CREATE TABLE `regular_cleaning` (
 -- --------------------------------------------------------
 
 --
--- 表的结构 `worker`
+-- Table structure for table `worker`
 --
 
 CREATE TABLE `worker` (
@@ -200,24 +200,24 @@ CREATE TABLE `worker` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
--- 转储表的索引
+-- Indexes for dumped tables
 --
 
 --
--- 表的索引 `administrator`
+-- Indexes for table `administrator`
 --
 ALTER TABLE `administrator`
   ADD PRIMARY KEY (`ADMIN_ID`);
 
 --
--- 表的索引 `assignment`
+-- Indexes for table `assignment`
 --
 ALTER TABLE `assignment`
   ADD PRIMARY KEY (`BOOKING_ID`,`WORKER_ID`),
   ADD KEY `FK_ASSIGNMENT_WORKER` (`WORKER_ID`);
 
 --
--- 表的索引 `booking`
+-- Indexes for table `booking`
 --
 ALTER TABLE `booking`
   ADD PRIMARY KEY (`BOOKING_ID`),
@@ -225,117 +225,117 @@ ALTER TABLE `booking`
   ADD KEY `FK_BOOKING_SERVICE` (`SERVICE_ID`);
 
 --
--- 表的索引 `cleaning_service`
+-- Indexes for table `cleaning_service`
 --
 ALTER TABLE `cleaning_service`
   ADD PRIMARY KEY (`SERVICE_ID`);
 
 --
--- 表的索引 `customize_cleaning`
+-- Indexes for table `customize_cleaning`
 --
 ALTER TABLE `customize_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
 
 --
--- 表的索引 `deep_cleaning`
+-- Indexes for table `deep_cleaning`
 --
 ALTER TABLE `deep_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
 
 --
--- 表的索引 `move_in_out_cleaning`
+-- Indexes for table `move_in_out_cleaning`
 --
 ALTER TABLE `move_in_out_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
 
 --
--- 表的索引 `payment`
+-- Indexes for table `payment`
 --
 ALTER TABLE `payment`
   ADD PRIMARY KEY (`PAYMENT_ID`),
   ADD KEY `FK_PAYMENT_BOOKING` (`BOOKING_ID`);
 
 --
--- 表的索引 `public_user`
+-- Indexes for table `public_user`
 --
 ALTER TABLE `public_user`
   ADD PRIMARY KEY (`GUEST_ID`);
 
 --
--- 表的索引 `receipt`
+-- Indexes for table `receipt`
 --
 ALTER TABLE `receipt`
   ADD PRIMARY KEY (`RECEIPT_ID`),
   ADD KEY `FK_RECEIPT_PAYMENT` (`PAYMENT_ID`);
 
 --
--- 表的索引 `registered_member`
+-- Indexes for table `registered_member`
 --
 ALTER TABLE `registered_member`
   ADD PRIMARY KEY (`CUSTOMER_ID`);
 
 --
--- 表的索引 `regular_cleaning`
+-- Indexes for table `regular_cleaning`
 --
 ALTER TABLE `regular_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
 
 --
--- 表的索引 `worker`
+-- Indexes for table `worker`
 --
 ALTER TABLE `worker`
   ADD PRIMARY KEY (`WORKER_ID`);
 
 --
--- 限制导出的表
+-- Constraints for dumped tables
 --
 
 --
--- 限制表 `assignment`
+-- Constraints for table `assignment`
 --
 ALTER TABLE `assignment`
   ADD CONSTRAINT `FK_ASSIGNMENT_BOOKING` FOREIGN KEY (`BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`),
   ADD CONSTRAINT `FK_ASSIGNMENT_WORKER` FOREIGN KEY (`WORKER_ID`) REFERENCES `worker` (`WORKER_ID`);
 
 --
--- 限制表 `booking`
+-- Constraints for table `booking`
 --
 ALTER TABLE `booking`
   ADD CONSTRAINT `FK_BOOKING_CUSTOMER` FOREIGN KEY (`CUSTOMER_ID`) REFERENCES `registered_member` (`CUSTOMER_ID`),
   ADD CONSTRAINT `FK_BOOKING_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
 
 --
--- 限制表 `customize_cleaning`
+-- Constraints for table `customize_cleaning`
 --
 ALTER TABLE `customize_cleaning`
   ADD CONSTRAINT `FK_CUSTOMIZE_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
 
 --
--- 限制表 `deep_cleaning`
+-- Constraints for table `deep_cleaning`
 --
 ALTER TABLE `deep_cleaning`
   ADD CONSTRAINT `FK_DEEP_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
 
 --
--- 限制表 `move_in_out_cleaning`
+-- Constraints for table `move_in_out_cleaning`
 --
 ALTER TABLE `move_in_out_cleaning`
   ADD CONSTRAINT `FK_MOVE_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
 
 --
--- 限制表 `payment`
+-- Constraints for table `payment`
 --
 ALTER TABLE `payment`
   ADD CONSTRAINT `FK_PAYMENT_BOOKING` FOREIGN KEY (`BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`);
 
 --
--- 限制表 `receipt`
+-- Constraints for table `receipt`
 --
 ALTER TABLE `receipt`
   ADD CONSTRAINT `FK_RECEIPT_PAYMENT` FOREIGN KEY (`PAYMENT_ID`) REFERENCES `payment` (`PAYMENT_ID`);
 
 --
--- 限制表 `regular_cleaning`
+-- Constraints for table `regular_cleaning`
 --
 ALTER TABLE `regular_cleaning`
   ADD CONSTRAINT `FK_REGULAR_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
