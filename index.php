@@ -1,16 +1,15 @@
 <?php
 
 // MAIN PAGE CONTROLLER
-
 // START PHP SESSION
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
 
-// IDENTIFY CURRENT USER
+//IDENTIFY CURRENT USER
 
-// Check whether the user is logged in
+//Check whether the user is logged in
 $loggedIn = isset($_SESSION['user_id']);
 
 // Identify the user's role
@@ -24,8 +23,8 @@ $userRole = $loggedIn
 
 
 // Default page is Home
-$page = $_GET['page'] ?? 'home';
-
+// Services (Temporary Testing)
+$page = $_GET['page'] ?? 'services';
 
 
 // DEFINE AVAILABLE PAGES
@@ -255,12 +254,11 @@ if ($userRole === 'admin') {
 
 <body>
 
-   
-    //HEADER AND NAVIGATION
+    <!--HEADER AND NAVIGATION-->
     <?php include $headerFile; ?>
 
 
-    //MAIN PAGE CONTENT
+    <!--MAIN PAGE CONTENT-->
     <main class="container-fluid mt-4 mb-4">
 
         <?php
@@ -307,15 +305,15 @@ if ($userRole === 'admin') {
     <?php include 'includes/footer.php'; ?>
 
 
-    // JAVASCRIPT
-    // Bootstrap 5 JavaScript
+    <!--JAVASCRIPT-->
+    <!--Bootstrap 5 JavaScript-->
 
     <script
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js">
     </script>
 
 
-    // Custom JavaScript
+    <!--Custom JavaScript-->
     <script src="assets/js/script.js"></script>
 
 

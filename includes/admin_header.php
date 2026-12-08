@@ -1,7 +1,8 @@
-<?php
-// Administrator navigation bar
 
-// Check administrator login
+<?php
+<!--Administrator navigation bar-->
+
+<!--Check administrator login-->
 $loggedIn = isset($_SESSION['user_id']);
 $role = $_SESSION['role'] ?? '';
 
@@ -9,7 +10,8 @@ $role = $_SESSION['role'] ?? '';
 if ($loggedIn && $role === 'admin'):
 ?>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-success">
+<nav class="navbar navbar-expand-lg navbar-dark"
+     style="background-color: #0284C7;">
 
     <div class="container-fluid">
 
@@ -21,7 +23,7 @@ if ($loggedIn && $role === 'admin'):
         </a>
 
 
-        //Mobile Navigation Toggle
+        <!--Mobile Navigation Toggle-->
         <button class="navbar-toggler"
                 type="button"
                 data-bs-toggle="collapse"
@@ -35,7 +37,7 @@ if ($loggedIn && $role === 'admin'):
         </button>
 
 
-        //Navigation Links
+        <!--Navigation Links-->
         <div class="collapse navbar-collapse" id="adminNavbar">
 
             <ul class="navbar-nav ms-auto">
@@ -53,7 +55,7 @@ if ($loggedIn && $role === 'admin'):
                 </li>
 
 
-                //Member Management
+                <!--Member Management-->
                 <li class="nav-item">
 
                     <a class="nav-link"
@@ -66,7 +68,7 @@ if ($loggedIn && $role === 'admin'):
                 </li>
 
 
-                //Booking Management
+                <!--Booking Management-->
                 <li class="nav-item">
 
                     <a class="nav-link"
@@ -79,7 +81,7 @@ if ($loggedIn && $role === 'admin'):
                 </li>
 
 
-                // Transaction Management
+                <!-- Transaction Management -->
                 <li class="nav-item">
 
                     <a class="nav-link"
@@ -92,7 +94,7 @@ if ($loggedIn && $role === 'admin'):
                 </li>
 
 
-                // Reports
+                <!-- Reports -->
                 <li class="nav-item">
 
                     <a class="nav-link"
@@ -105,7 +107,7 @@ if ($loggedIn && $role === 'admin'):
                 </li>
 
 
-                // Logout
+                <!-- Logout -->
                 <li class="nav-item">
 
                     <a class="nav-link"

@@ -1,0 +1,92 @@
+:root {
+    --primary-color: #0284C7;
+    --secondary-color: #7DD3FC;
+    --dark-blue: #075985;
+    --light-blue: #E0F2FE;
+    --background-color: #F0F9FF;
+    --white: #FFFFFF;
+    --text-color: #334155;
+}
+
+
+
+/* Promotional Banner */
+.services-banner img {
+    width: 100%;
+    height: 350px;
+    object-fit: cover;
+    display: block;
+}
+
+/* General Styling */
+body {
+    background-color: var(--background-color);
+    color: var(--text-color);
+}
+
+/* Buttons */
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+    background-color: var(--dark-blue);
+    border-color: var(--dark-blue);
+}
+
+/* Headings */
+h1, h2, h3, h4, h5 {
+    color: var(--dark-blue);
+}
+
+/* Cards */
+.card {
+    background-color: var(--white);
+    border: 1px solid #BAE6FD;
+    border-radius: 12px;
+}
+
+/* Footer */
+.footer {
+    background-color: var(--dark-blue) !important;
+}
+
+
+
+/* Navigation Bar - Sky Blue Theme */
+
+.navbar {
+    background-color: var(--primary-color);
+}
+
+.main-navbar {
+    background-color: var(--primary-color) !important;
+}
+
+/* Company Name */
+.main-navbar .navbar-brand {
+    color: var(--white) !important;
+    font-weight: bold;
+}
+
+.main-navbar .navbar-brand:hover {
+    color: var(--light-blue) !important;
+}
+
+/* Navigation Links */
+.main-navbar .nav-link {
+    color: var(--white) !important;
+    font-weight: 500;
+}
+
+.main-navbar .nav-link:hover {
+    color: var(--light-blue) !important;
+}
+
+/* Mobile Navigation Toggle */
+.main-navbar .navbar-toggler {
+    border-color: var(--white);
+}
+
+}
