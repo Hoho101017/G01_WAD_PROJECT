@@ -4,14 +4,6 @@
 // START PHP SESSION
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
-
-
-
-    //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    //REMOVE THIS SHIT
-    $_SESSION['user_id'] = 1;
-    $_SESSION['role'] = 'admin';
-    //REMOVE IT BEFORE COMITTING
 }
 
 
