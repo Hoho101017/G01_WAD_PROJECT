@@ -1,6 +1,5 @@
 go to phpMyAdmin , then =>
-<<<<<<< HEAD
-Create a database named "g01_wad_project" FIRST in phpMyadmin to import the sql file
-=======
+
 Create a database, name it as "g01_wad_project" FIRST in phpMyadmin to import the sql file
->>>>>>> 4b0098e (update login page, havent done yet)
+
+
