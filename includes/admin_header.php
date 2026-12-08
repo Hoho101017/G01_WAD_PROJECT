@@ -1,8 +1,8 @@
 
 <?php
-<!--Administrator navigation bar-->
+// Administrator navigation bar
 
-<!--Check administrator login-->
+// Check administrator login
 $loggedIn = isset($_SESSION['user_id']);
 $role = $_SESSION['role'] ?? '';
 
