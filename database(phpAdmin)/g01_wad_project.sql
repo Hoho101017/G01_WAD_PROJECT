@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 08, 2026 at 07:07 AM
+-- Generation Time: Dec 08, 2026 at 06:30 PM
 -- Server version: 10.11.19-MariaDB
 -- PHP Version: 8.5.13
 
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `wad_project`
+-- Database: `g01_wad_project`
 --
 
 -- --------------------------------------------------------
@@ -64,9 +64,8 @@ CREATE TABLE `booking` (
   `SERVICE_ID` int(11) DEFAULT NULL,
   `BOOKING_DATE` date DEFAULT NULL,
   `SERVICE_DATE` date DEFAULT NULL,
-  `SERVICE_TIME` time DEFAULT NULL,
+  `SERVICE_TIME` enum('0800-1200','1300-1700') DEFAULT NULL,
   `SERVICE_ADDRESS` varchar(100) DEFAULT NULL,
-  `SERVICE_DURATION` enum('4 hours','8hours') DEFAULT NULL,
   `ADDITIONAL_NOTES` varchar(200) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -79,20 +78,18 @@ CREATE TABLE `booking` (
 CREATE TABLE `cleaning_service` (
   `SERVICE_ID` int(11) NOT NULL,
   `SERVICE_PRICE` float DEFAULT NULL,
-  `SERVICE_TYPE` enum('R','D','M','C') DEFAULT NULL,
+  `SERVICE_TYPE` enum('R','D','M') DEFAULT NULL,
   `SERVICE_DESCRIPTION` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
-
 --
--- Table structure for table `customize_cleaning`
+-- Dumping data for table `cleaning_service`
 --
 
-CREATE TABLE `customize_cleaning` (
-  `SERVICE_ID` int(11) NOT NULL,
-  `CLEANING_AREA` text DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+INSERT INTO `cleaning_service` (`SERVICE_ID`, `SERVICE_PRICE`, `SERVICE_TYPE`, `SERVICE_DESCRIPTION`) VALUES
+(1001, 80, 'R', 'Basic housekeeping services to keep your home clean, tidy and comfortable.'),
+(1002, 150, 'D', 'A thorough cleaning service for areas that require extra attention and detailed cleaning.'),
+(1003, 200, 'M', 'Cleaning services designed to prepare a property before moving in or after moving out.');
 
 -- --------------------------------------------------------
 
@@ -105,6 +102,26 @@ CREATE TABLE `deep_cleaning` (
   `INTENSITY_LEVEL` enum('Standard','Heavy') DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `deep_cleaning`
+--
+
+INSERT INTO `deep_cleaning` (`SERVICE_ID`, `INTENSITY_LEVEL`) VALUES
+(1002, 'Heavy');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `member_profile_image`
+--
+
+CREATE TABLE `member_profile_image` (
+  `CUSTOMER_ID` varchar(20) NOT NULL,
+  `FILE_PATH` varchar(255) NOT NULL,
+  `FILE_TYPE` varchar(100) NOT NULL,
+  `CREATED_AT` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- --------------------------------------------------------
 
 --
@@ -115,6 +132,13 @@ CREATE TABLE `move_in_out_cleaning` (
   `SERVICE_ID` int(11) NOT NULL,
   `WORKER_NUMBER` int(2) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `move_in_out_cleaning`
+--
+
+INSERT INTO `move_in_out_cleaning` (`SERVICE_ID`, `WORKER_NUMBER`) VALUES
+(1003, 3);
 
 -- --------------------------------------------------------
 
@@ -187,6 +211,13 @@ CREATE TABLE `regular_cleaning` (
   `SPECIAL_REQUEST` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `regular_cleaning`
+--
+
+INSERT INTO `regular_cleaning` (`SERVICE_ID`, `SPECIAL_REQUEST`) VALUES
+(1001, 'Dusting, sweeping, mopping and general household cleaning.');
+
 -- --------------------------------------------------------
 
 --
@@ -198,6 +229,14 @@ CREATE TABLE `worker` (
   `WORKER_NAME` varchar(100) DEFAULT NULL,
   `WORKER_PHONE` varchar(15) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `worker`
+--
+
+INSERT INTO `worker` (`WORKER_ID`, `WORKER_NAME`, `WORKER_PHONE`) VALUES
+('W001', 'Tina', '011-5558 3131'),
+('W002', 'Slyvia', '014-7440 6387');
 
 --
 -- Indexes for dumped tables
@@ -231,16 +270,17 @@ ALTER TABLE `cleaning_service`
   ADD PRIMARY KEY (`SERVICE_ID`);
 
 --
--- Indexes for table `customize_cleaning`
---
-ALTER TABLE `customize_cleaning`
-  ADD PRIMARY KEY (`SERVICE_ID`);
-
---
 -- Indexes for table `deep_cleaning`
 --
 ALTER TABLE `deep_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `member_profile_image`
+--
+ALTER TABLE `member_profile_image`
+  ADD PRIMARY KEY (`CUSTOMER_ID`),
+  ADD UNIQUE KEY `FOREIGN KEY` (`CUSTOMER_ID`) USING BTREE;
 
 --
 -- Indexes for table `move_in_out_cleaning`
@@ -303,12 +343,6 @@ ALTER TABLE `assignment`
 ALTER TABLE `booking`
   ADD CONSTRAINT `FK_BOOKING_CUSTOMER` FOREIGN KEY (`CUSTOMER_ID`) REFERENCES `registered_member` (`CUSTOMER_ID`),
   ADD CONSTRAINT `FK_BOOKING_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
-
---
--- Constraints for table `customize_cleaning`
---
-ALTER TABLE `customize_cleaning`
-  ADD CONSTRAINT `FK_CUSTOMIZE_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
 
 --
 -- Constraints for table `deep_cleaning`
