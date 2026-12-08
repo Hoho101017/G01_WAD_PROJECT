@@ -8,7 +8,10 @@
     --text-color: #334155;
 }
 
-
+.center-justification {
+    text-align: center;
+    
+}
 
 /* Promotional Banner */
 .services-banner img {
@@ -38,10 +41,35 @@ body {
     border-color: var(--dark-blue);
 }
 
+.btn-secondary-rounded {
+    background-color: var(--secondary-color);
+    border: none;
+    border-radius: 10px;
+    display: block;
+    width: fit-content;
+    margin: 1rem auto 0;
+    cursor: pointer;
+    padding: 12px 10px;
+    box-shadow: 0 2px 4px 0 rgba(108, 108, 108, 0.2);
+
+}
+
+.btn-secondary-rounded:hover {
+    background-color: var(--primary-color);
+    border: none;
+
+}
+
+
 /* Headings */
-h1, h2, h3, h4, h5 {
+h1,
+h2,
+h3,
+h4,
+h5 {
     color: var(--dark-blue);
 }
+
 
 /* Cards */
 .card {
@@ -54,6 +82,42 @@ h1, h2, h3, h4, h5 {
     padding: 25px;
     margin: 20px auto;
 }
+
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 1.5rem;
+    max-width: 1200px;
+    margin-inline: auto;
+}
+
+.dashboard-card {
+    background-color: var(--white);
+    min-width: 0;
+    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
+    transition: 0.3s;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.dashboard-icon {
+    display: block;
+    width: 50%;
+    max-width: 140px;
+    height: auto;
+    margin: 0 auto;
+}
+
+.dashboard-card:hover {
+    box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2);
+}
+
+.dashboard-card-container {
+    padding: 2px 16px 16px;
+}
+
+
+
 
 /* Footer */
 .footer {
