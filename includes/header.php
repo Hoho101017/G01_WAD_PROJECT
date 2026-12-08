@@ -1,15 +1,15 @@
-//Temporary & draft
-//Top navigation bar
+<!--Temporary & draft-->
+<!--Top navigation bar-->
 
 <?php
 $loggedIn = isset($_SESSION['user_id']);
 $role = $_SESSION['role'] ?? 'public';
 ?>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-success">
+<nav class="navbar navbar-expand-lg navbar-dark main-navbar">
     <div class="container">
 
-        <a class="navbar-brand" href="index.php?page=home">
+        <a class="navbar-brand fw-bold" href="index.php?page=home">
             Madam Housekeeping Company
         </a>
 
@@ -21,10 +21,6 @@ $role = $_SESSION['role'] ?? 'public';
 
             <a class="nav-link" href="index.php?page=services">
                 Services
-            </a>
-
-            <a class="nav-link" href="index.php?page=booking">
-                Booking
             </a>
 
             <a class="nav-link" href="index.php?page=cart">
