@@ -1,0 +1,2 @@
+go to phpMyAdmin , then =>
+Create a database FIRST in phpMyadmin to import the sql file
