@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.1
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 08, 2026 at 05:09 PM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.0.30
+-- Generation Time: Dec 08, 2026 at 06:30 PM
+-- Server version: 10.11.19-MariaDB
+-- PHP Version: 8.5.13
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -108,6 +108,19 @@ CREATE TABLE `deep_cleaning` (
 
 INSERT INTO `deep_cleaning` (`SERVICE_ID`, `INTENSITY_LEVEL`) VALUES
 (1002, 'Heavy');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `member_profile_image`
+--
+
+CREATE TABLE `member_profile_image` (
+  `CUSTOMER_ID` varchar(20) NOT NULL,
+  `FILE_PATH` varchar(255) NOT NULL,
+  `FILE_TYPE` varchar(100) NOT NULL,
+  `CREATED_AT` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -261,6 +274,13 @@ ALTER TABLE `cleaning_service`
 --
 ALTER TABLE `deep_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `member_profile_image`
+--
+ALTER TABLE `member_profile_image`
+  ADD PRIMARY KEY (`CUSTOMER_ID`),
+  ADD UNIQUE KEY `FOREIGN KEY` (`CUSTOMER_ID`) USING BTREE;
 
 --
 -- Indexes for table `move_in_out_cleaning`
