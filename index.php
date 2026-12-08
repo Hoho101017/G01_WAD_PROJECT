@@ -245,9 +245,10 @@ if ($userRole === 'admin') {
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
         rel="stylesheet">
 
+
     <!-- Custom CSS -->
 
-    <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 
 </head>
 
@@ -300,7 +301,7 @@ if ($userRole === 'admin') {
     </main>
 
 
-    <!--FOOTER-->
+   <!--FOOTER-->
 
     <?php include 'includes/footer.php'; ?>
 
