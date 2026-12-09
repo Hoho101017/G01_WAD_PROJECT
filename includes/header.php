@@ -41,7 +41,7 @@ $role = $_SESSION['role'] ?? 'public';
                     Order History
                 </a>
 
-                <a class="nav-link" href="logout.php">
+                <a class="nav-link" href="/G01_WAD_PROJECT/shared/logout.php">
                     Logout
                 </a>
 
