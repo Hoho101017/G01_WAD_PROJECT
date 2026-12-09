@@ -102,7 +102,7 @@ mysqli_close($conn);
         <div class="dashboard-card-container">
             <h4><b>Booking </b></h4>
             <p class="text-muted">Add, view, update and delete housekeeping services</p>
-            <a href="index.php?page=booking_management" class="btn-secondary-rounded">Manage Bookings</a>
+            <a href="index.php?page=service_management" class="btn-secondary-rounded">Manage Bookings</a>
         </div>
     </div>
     <div class="dashboard-card">
