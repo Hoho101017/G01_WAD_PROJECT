@@ -3,3 +3,6 @@ go to phpMyAdmin , then =>
 Create a database, name it as "g01_wad_project" FIRST in phpMyadmin to import the sql file
 
 
+
+
+

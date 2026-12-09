@@ -70,6 +70,29 @@ CREATE TABLE `booking` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
+--
+-- Dumping data for table `booking`
+--
+
+INSERT INTO `booking`
+    (`BOOKING_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `BOOKING_DATE`, `SERVICE_DATE`,
+     `SERVICE_TIME`, `SERVICE_ADDRESS`, `ADDITIONAL_NOTES`)
+VALUES
+    (910001, '1', 1001, DATE_SUB(CURDATE(), INTERVAL 6 DAY), DATE_SUB(CURDATE(), INTERVAL 5 DAY), '0800-1200', 'Address 1', 'Dashboard chart sample'),
+    (910002, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 6 DAY), DATE_SUB(CURDATE(), INTERVAL 5 DAY), '1300-1700', 'Address 2', 'Dashboard chart sample'),
+    (910003, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 5 DAY), DATE_SUB(CURDATE(), INTERVAL 4 DAY), '0800-1200', 'Address 3', 'Dashboard chart sample'),
+    (910004, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '1300-1700', 'Address 4', 'Dashboard chart sample'),
+    (910005, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '0800-1200', 'Address 5', 'Dashboard chart sample'),
+    (910006, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '1300-1700', 'Address 6', 'Dashboard chart sample'),
+    (910007, '1', 1003, DATE_SUB(CURDATE(), INTERVAL 3 DAY), DATE_SUB(CURDATE(), INTERVAL 2 DAY), '0800-1200', 'Address 7', 'Dashboard chart sample'),
+    (910008, '2', 1002, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_SUB(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 8', 'Dashboard chart sample'),
+    (910009, '1', 1001, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_SUB(CURDATE(), INTERVAL 1 DAY), '0800-1200', 'Address 9', 'Dashboard chart sample'),
+    (910010, '2', 1003, DATE_SUB(CURDATE(), INTERVAL 1 DAY), CURDATE(), '1300-1700', 'Address 10', 'Dashboard chart sample'),
+    (910011, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 1 DAY), CURDATE(), '0800-1200', 'Address 11', 'Dashboard chart sample'),
+    (910012, '2', 1001, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 12', 'Dashboard chart sample'),
+    (910013, '1', 1003, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '0800-1200', 'Address 13', 'Dashboard chart sample'),
+    (910014, '2', 1001, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 14', 'Dashboard chart sample')
+ON DUPLICATE KEY UPDATE `BOOKING_ID` = `BOOKING_ID`;
 
 --
 -- Table structure for table `cleaning_service`
@@ -199,8 +222,9 @@ CREATE TABLE `registered_member` (
 --
 
 INSERT INTO `registered_member` (`CUSTOMER_ID`, `CUSTOMER_NAME`, `CUSTOMER_PHONE`, `CUSTOMER_ADDRESS`, `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD`, `CUSTOMER_GENDER`, `CUSTOMER_DOB`) VALUES
-('1', 'Jee Hui Ying', '012-3456789', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak. ', '104511@siswa.unimas.my', 'Ying@311', 'Female', '0000-00-00'),
-('2', 'Lim Gek Hong', '012-4567893', '321, Jalan Papaya, Taman Banana, 90450 Kuching, Sarawak. ', '104763@siswa.unimas.my', 'Hong@427', 'Male', NULL);
+('1', 'Jee Hui Ying', '012-3456789', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak. ', '104511@siswa.unimas.my', '$2y$10$94UuxU.Yz9ctSQnaK3tMsuEhhy0ENlqDm8hfa7wBoz/ZuoVRfeXty', 'Female', '0000-00-00'),
+('2', 'Lim Gek Hong', '012-4567893', '321, Jalan Papaya, Taman Banana, 90450 Kuching, Sarawak. ', '104763@siswa.unimas.my', '$2y$10$SMzX./72uoq8UDJ0EzGzVO3XJ.O/8nZBdw6kIbK.zEDclPK0wyxky', 'Male', NULL),
+('3', 'Leong Jao Yuan', '017-2024 712', '777, Jalan UNIMAS, Bandar UNIMAS, 52000 UNIMAS', '104742@siswa.unimas.my', '$2y$10$3WYxhF7heyIGwIHOLoMS6.ih/CTiW56/abfykRn6.mSe3NUSwvsGm', 'Female', '2004-07-19');
 
 -- --------------------------------------------------------
 
@@ -264,6 +288,7 @@ ALTER TABLE `booking`
   ADD PRIMARY KEY (`BOOKING_ID`),
   ADD KEY `FK_BOOKING_CUSTOMER` (`CUSTOMER_ID`),
   ADD KEY `FK_BOOKING_SERVICE` (`SERVICE_ID`);
+
 
 --
 -- Indexes for table `cleaning_service`

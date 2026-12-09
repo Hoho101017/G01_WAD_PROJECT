@@ -7,7 +7,8 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-
+//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+// SESSION VALUES SET ONLY FOR TEMPORARY TESTING TO TEST MEMBER PAGES 
 $_SESSION['user_id'] = 1;
 $_SESSION['role'] = 'member';
 
