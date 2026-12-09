@@ -2,20 +2,24 @@
 
 // MAIN PAGE CONTROLLER
 // START PHP SESSION
+
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+$_SESSION['user_id'] = 1;
+$_SESSION['role'] = 'member';
 
 //IDENTIFY CURRENT USER
 
 //Check whether the user is logged in
-$loggedIn = isset($_SESSION['user_id']);
+$loggedIn = isset($_SESSION['role']);
 
-// Identify the user's role
 $userRole = $loggedIn
-    ? strtolower($_SESSION['role'] ?? '')
+    ? strtolower($_SESSION['role'])
     : 'public';
+
 
 
 
@@ -24,7 +28,7 @@ $userRole = $loggedIn
 
 // Default page is Home
 // Services (Temporary Testing)
-$page = $_GET['page'] ?? 'services';
+$page = $_GET['page'] ?? 'profile';
 
 
 // DEFINE AVAILABLE PAGES

@@ -4,7 +4,7 @@
 //Administrator navigation bar
 
 //Check administrator login
-$loggedIn = isset($_SESSION['user_id']);
+$loggedIn = isset($_SESSION['admin_id']);
 $role = $_SESSION['role'] ?? '';
 
 // Only display admin navigation for administrator

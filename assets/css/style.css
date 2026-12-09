@@ -6,6 +6,7 @@
     --background-color: #F0F9FF;
     --white: #FFFFFF;
     --text-color: #334155;
+    --black: #000000;
 }
 
 .center-justification {
@@ -135,8 +136,6 @@ h5 {
     background-color: var(--dark-blue) !important;
 }
 
-
-
 /* Navigation Bar - Sky Blue Theme */
 
 .navbar {
@@ -172,9 +171,7 @@ h5 {
     border-color: var(--white);
 }
 
-
-
-/* WHATSAPP BUTTON STYLING */
+ /* WHATSAPP BUTTON STYLING */
 .whatsapp-float {
     display: flex !important;
     width: 50px !important;
@@ -202,7 +199,8 @@ h5 {
     object-fit: contain;
     display: block;
 
-    * {
+    box-sizing: border-box;
+}}
 
         box-sizing: border-box;
     }
