@@ -143,8 +143,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <body>
 
   <form action="index.php?page=login" method="POST" id="loginForm">
-      method="POST"
-      id="loginForm">
 
     <div class="card">
 
