@@ -324,10 +324,13 @@ if ($userRole === 'admin') {
     <script
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js">
     </script>
+   
+       <!--JS for Signup Page-->
+            <?php if ($page === 'signup'): ?>
 
+            <script src="/G01_WAD_PROJECT/assets/js/sign_up.js?v=1" defer></script>
 
-    <!--Custom JavaScript-->
-    <script src="assets/js/script.js"></script>
+        <?php endif; ?>
 
     <!--Load chart script for admin dashboard-->
     <?php if ($page === 'dashboard'): ?>

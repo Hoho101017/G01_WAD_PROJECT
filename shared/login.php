@@ -171,8 +171,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <div class="card" main class="login-main">
 
-            <h2>Log In</h2>
-
+            <h3 class="loginTitle">Log In</h3>
+            <p align="center" style="color: #666;">
+                Welcome back! Start your journey with us.
+            </p>
             <label>Email*</label>
             <input type="email" name="email" id="email"  placeholder="example@gmail.com" required>
 

@@ -420,28 +420,40 @@ $otpAvailable = (
             </div>
 
 
-            <!-- VERIFICATION CODE -->
+           <!-- VERIFICATION CODE -->
 
-            <div class="mb-3">
+                <div class="mb-3">
 
-                <label for="otp" class="form-label">
-                    Verification Code *
-                </label>
+                    <label for="otp" class="form-label">
+                        Verification Code *
+                    </label>
 
-                <input type="text"
-                       class="form-control"
-                       id="otp"
-                       name="otp"
-                       placeholder="<?php echo $otpAvailable ? 'Enter your 6-digit OTP' : 'Please send OTP first'; ?>"
-                       maxlength="6"
-                       pattern="[0-9]{6}"
-                       inputmode="numeric"
-                       autocomplete="one-time-code"
-                       <?php echo $otpAvailable ? '' : 'disabled'; ?>
-                       required>
+                    <div class="signup-email-row">
 
-            </div>
+                        <input type="text"
+                            class="form-control"
+                            id="otp"
+                            name="otp"
+                            placeholder="Please send OTP first"
+                            maxlength="6"
+                            pattern="[0-9]{6}"
+                            inputmode="numeric"
+                            autocomplete="one-time-code"
+                            <?php echo $otpAvailable ? '' : 'disabled'; ?>
+                            required>
 
+                        <button type="button"
+                                id="verifyOtpBtn"
+                                class="btn btn-primary"
+                                disabled>
+                            Verify OTP
+                        </button>
+
+                    </div>
+
+                    <small id="otpVerifyMessage" class="form-text"></small>
+
+                </div>
 
             <!-- ADDRESS -->
 
