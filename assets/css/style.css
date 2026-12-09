@@ -6,6 +6,7 @@
     --background-color: #F0F9FF;
     --white: #FFFFFF;
     --text-color: #334155;
+    --black: #000000;
 }
 
 .center-justification {
@@ -161,9 +162,7 @@ h5 {
     border-color: var(--white);
 }
 
-}
-
-<!-- WHATSAPP BUTTON STYLING -->
+ /* WHATSAPP BUTTON STYLING */
 .whatsapp-float {
     display: flex !important;
     width: 50px !important;
@@ -193,7 +192,7 @@ h5 {
 *{
 
     box-sizing: border-box;
-}
+}}
 
 .container{
     width: 100%;
