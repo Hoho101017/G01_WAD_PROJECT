@@ -19,6 +19,14 @@ const bookingsWeekchart = new Chart(
                 ],
                 hoverOffset: 4
             }]
+        },
+        options: {
+            plugins: {
+                title: {
+                    display: true,
+                    text: 'Bookings per day'
+                }
+            }
         }
     }
 );
