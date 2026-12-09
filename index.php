@@ -7,18 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-<<<<<<< HEAD
-// GET REQUESTED PAGE
-$page = $_GET['page'] ?? 'home';
-
-// PROCESS LOGIN BEFORE HTML OUTPUT
-if ($page === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    require __DIR__ . '/shared/login.php';
-    exit();
-}
-=======
 //IDENTIFY CURRENT USER
->>>>>>> 50197657eb83d36c0251969d7725eb3031400728
 
 // IDENTIFY CURRENT USER
 $loggedIn = isset($_SESSION['admin_id']) || isset($_SESSION['user_id']);
@@ -30,11 +19,7 @@ $userRole = $loggedIn
 
 // Default page is Home
 // Services (Temporary Testing)
-<<<<<<< HEAD
-$page = $_GET['page'] ?? 'home';
-=======
 $page = $_GET['page'] ?? 'services';
->>>>>>> 50197657eb83d36c0251969d7725eb3031400728
 
 
 // DEFINE AVAILABLE PAGES
