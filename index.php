@@ -8,9 +8,6 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$_SESSION['user_id'] = 1;
-$_SESSION['role'] = 'member';
-
 //IDENTIFY CURRENT USER
 
 //Check whether the user is logged in
@@ -21,14 +18,12 @@ $userRole = $loggedIn
     : 'public';
 
 
-
-
 //GET REQUESTED PAGE
 
 
 // Default page is Home
 // Services (Temporary Testing)
-$page = $_GET['page'] ?? 'profile';
+$page = $_GET['page'] ?? 'services';
 
 
 // DEFINE AVAILABLE PAGES
