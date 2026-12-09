@@ -7,7 +7,6 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-//IDENTIFY CURRENT USER
 
 // IDENTIFY CURRENT USER
 $loggedIn = isset($_SESSION['admin_id']) || isset($_SESSION['user_id']);
@@ -113,10 +112,10 @@ $pages = [
         'title' => 'Member Management'
     ],
 
-    'booking_management' => [
-        'file' => 'admin/booking_management.php',
+    'service_management' => [
+        'file' => 'admin/service_management.php',
         'role' => 'admin',
-        'title' => 'Booking Management'
+        'title' => 'Service Management'
     ],
 
     'transactions' => [

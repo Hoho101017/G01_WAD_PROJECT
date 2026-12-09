@@ -11,7 +11,6 @@
 
 .center-justification {
     text-align: center;
-
 }
 
 /* Promotional Banner */
@@ -23,19 +22,22 @@
 }
 
 /* General Styling */
-html,body {
+html,
+body {
     background-color: var(--background-color);
     color: var(--text-color);
     margin: 0;
     width: 100%;
 
 }
-body{
- min-height: 100vh;
+
+body {
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
 
 }
+
 main {
     flex: 1;
     padding: 40px 20px;
@@ -75,6 +77,45 @@ main {
 
 }
 
+.service-management-table .btn-secondary-rounded {
+    margin: 0;
+}
+
+.floating-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: var(--secondary-color);
+    color: #ffffff;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.floating-btn:hover {
+    background-color: var(--primary-color);
+    transform: translateY(-2px);
+}
+
+.floating-btn:active {
+    transform: translateY(0);
+}
+
+.floating-btn img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
 
 /* Headings */
 h1,
@@ -98,6 +139,7 @@ h5 {
     padding: 25px;
     margin: 20px auto;
 }
+
 .dashboard-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -213,42 +255,38 @@ h5 {
     box-sizing: border-box;
 
 }
-    .container {
-        width: 100%;
-        padding: 20px;
-        margin: 0 auto;
-        max-width: 1200px;
 
-    }
+.container {
+    width: 100%;
+    padding: 20px;
+    margin: 0 auto;
+    max-width: 1200px;
 
+}
+
+.service-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
     .service-container {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 20px;
+        grid-template-columns: 1fr;
     }
+}
 
-    @media (max-width: 768px) {
-        .service-container {
-            grid-template-columns: 1fr;
-        }
-    }
+.button {
+    display: inline-block;
+    background-color: #0284C7;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 16px;
+    cursor: pointer;
+}
 
-    .button {
-        display: inline-block;
-        background-color: #0284C7;
-        color: white;
-        padding: 12px 24px;
-        border-radius: 8px;
-        text-decoration: none;
-        font-size: 16px;
-        cursor: pointer;
-    }
-
-    .button:hover {
-        background-color: #075985;
-    }
-
-
-
-
-
+.button:hover {
+    background-color: #075985;
+}

@@ -73,9 +73,9 @@ if ($loggedIn && $role === 'admin'):
                 <li class="nav-item">
 
                     <a class="nav-link"
-                       href="index.php?page=booking_management">
+                       href="index.php?page=service_management">
 
-                        Bookings
+                        Services
 
                     </a>
 
