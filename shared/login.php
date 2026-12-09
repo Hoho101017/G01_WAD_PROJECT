@@ -169,9 +169,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           method="POST"
           id="loginForm">
 
-        <div class="card">
+        <div class="card" main class="login-main">
 
-            <h1>Log In</h1>
+            <h2>Log In</h2>
 
             <label>Email*</label>
             <input type="email" name="email" id="email" required>
