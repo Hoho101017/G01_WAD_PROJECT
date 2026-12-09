@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.3
+-- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 09, 2026 at 08:44 AM
--- Server version: 10.11.19-MariaDB
--- PHP Version: 8.5.13
+-- Generation Time: Dec 09, 2026 at 01:31 PM
+-- Server version: 10.4.32-MariaDB
+-- PHP Version: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -28,8 +28,8 @@ SET time_zone = "+00:00";
 --
 
 CREATE TABLE `administrator` (
-  `ADMIN_ID` int(20) NOT NULL,
-  `ADMIN_PASSWORD` varchar(20) NOT NULL,
+  `ADMIN_ID` varchar(255) NOT NULL,
+  `ADMIN_PASSWORD` varchar(255) NOT NULL,
   `ADMIN_USERNAME` varchar(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -38,7 +38,7 @@ CREATE TABLE `administrator` (
 --
 
 INSERT INTO `administrator` (`ADMIN_ID`, `ADMIN_PASSWORD`, `ADMIN_USERNAME`) VALUES
-(104788, '12345678', 'Yun');
+('104788@siswa.unimas.my', '$2y$10$Ys85dpS829SuoqnDJtcsYOqTM6TapgEq9k/EXFlmovoBCV0316ley', 'Yun');
 
 -- --------------------------------------------------------
 

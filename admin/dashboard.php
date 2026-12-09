@@ -1,3 +1,20 @@
+<?php
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (
+    !isset($_SESSION['admin_id']) ||
+    ($_SESSION['user_type'] ?? '') !== 'admin'
+) {
+    header("Location: /G01_WAD_PROJECT/shared/login.php");
+    exit();
+}
+
+?>
+
+
 <div class="center-justification">
     <h2 class="fw-bold">Administrator Dashboard</h2>
     <p class="text-muted">
@@ -56,3 +73,4 @@
         </div>
     </div>
 </div>
+
