@@ -58,11 +58,15 @@ $gender  = $member['CUSTOMER_GENDER']  ?? '';
 $address = $member['CUSTOMER_ADDRESS'] ?? '';
 $photo   = $member['CUSTOMER_PHOTO']   ?? '';
 
-// Date of birth as 27-April-2004 format, blank if empty or invalid
+// Date of birth as dd-mm-yyyy format, blank if empty or invalid
 $dob    = '';
 $rawDob = $member['CUSTOMER_DOB'] ?? '';
-if ($rawDob && $rawDob !== '0000-00-00' && strtotime($rawDob)) {
-    $dob = date('d-F-Y', strtotime($rawDob));
+if ($rawDob && $rawDob !== '0000-00-00') {
+    $timestamp = strtotime($rawDob);
+
+    if ($timestamp !== false) {
+        $dob = date('d-m-Y', $timestamp);
+    }
 }
 
 // Profile picture: FILE_PATH is relative to the project root
@@ -191,8 +195,8 @@ $hasPhoto    = $photo !== '' && file_exists($projectRoot . '/' . $photo);
                     </svg>
                 <?php endif; ?>
 
-                <a class="profile-btn profile-btn-primary" href="edit_profile.php">Edit Profile</a>
-                <a class="profile-btn profile-btn-outline" href="change_password.php">Change Password</a>
+                <a class="profile-btn profile-btn-primary" href="/G01_WAD_PROJECT/member/edit_profile.php">Edit Profile</a>
+                <a class="profile-btn profile-btn-outline" href="/G01_WAD_PROJECT/member/change_password.php">Change Password</a>
             </section>
 
             <!-- Right: member details -->
