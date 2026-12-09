@@ -32,7 +32,7 @@ function run_stmt(mysqli $conn, string $sql, string $types, array $params): void
 
 // Only logged-in members can edit their profile
 // TEST ONLY (no login page yet): uncomment and use a real email from registered_member
- $_SESSION['customer_email'] = '104511@siswa.unimas.my';
+$_SESSION['customer_email'] = '104511@siswa.unimas.my';
 if (empty($_SESSION['customer_email'])) {
     header('Location: login.php');
     exit;
