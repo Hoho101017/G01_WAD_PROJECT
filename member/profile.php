@@ -10,7 +10,7 @@ require_once __DIR__ . '/../includes/db_connect.php';
 
 // Only logged-in members can see this page
 if (empty($_SESSION['customer_email'])) {
-    header('Location: login.php');
+    header('Location: /G01_WAD_PROJECT/index.php?page=login');
     exit;
 }
 

@@ -48,20 +48,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 if (password_verify($password, $admin['ADMIN_PASSWORD'])) {
 
-                    session_regenerate_id(true);
+                   session_regenerate_id(true);
 
-                    unset(
-                        $_SESSION['user_id'],
-                        $_SESSION['email'],
-                        $_SESSION['name']
-                    );
+                            $_SESSION['admin_id'] = $admin['ADMIN_ID'];
+                            $_SESSION['admin_username'] = $admin['ADMIN_USERNAME'];
 
-                    $_SESSION['admin_id'] = $admin['ADMIN_ID'];
-                    $_SESSION['admin_username'] = $admin['ADMIN_USERNAME'];
-                    $_SESSION['user_type'] = 'admin';
+                            $_SESSION['role'] = 'admin';
+                            $_SESSION['user_type'] = 'admin';
 
-                    header("Location: /G01_WAD_PROJECT/admin/dashboard.php");
-                    exit();
+                            header("Location: /G01_WAD_PROJECT/index.php?page=dashboard");
+                            exit();
 
                 } else {
 
@@ -102,21 +98,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $user = $result->fetch_assoc();
 
                 if (password_verify($password, $user['CUSTOMER_PASSWORD'])) {
-
                     session_regenerate_id(true);
 
-                    unset(
-                        $_SESSION['admin_id'],
-                        $_SESSION['admin_username']
-                    );
+                        $_SESSION['user_id'] = $user['CUSTOMER_ID'];
+                        $_SESSION['email'] = $user['CUSTOMER_EMAIL'];
+                        $_SESSION['customer_email'] = $user['CUSTOMER_EMAIL'];
+                        $_SESSION['name'] = $user['CUSTOMER_NAME'];
 
-                    $_SESSION['user_id'] = $user['CUSTOMER_ID'];
-                    $_SESSION['email'] = $user['CUSTOMER_EMAIL'];
-                    $_SESSION['name'] = $user['CUSTOMER_NAME'];
-                    $_SESSION['user_type'] = 'member';
+                        $_SESSION['role'] = 'member';
+                        $_SESSION['user_type'] = 'member';
 
-                    header("Location: /G01_WAD_PROJECT/shared/services.php");
-                    exit();
+                        header("Location: /G01_WAD_PROJECT/index.php?page=services");
+                        exit();
 
                 } else {
 
@@ -139,7 +132,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 ?>
 
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -150,7 +142,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 </head>
 <body>
 
-   <form action="<?php echo htmlspecialchars($_SERVER["PHP_SELF"]); ?>"
+  <form action="index.php?page=login" method="POST" id="loginForm">
       method="POST"
       id="loginForm">
 
