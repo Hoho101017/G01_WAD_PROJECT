@@ -14,12 +14,12 @@ $_SESSION['role'] = 'member';
 //IDENTIFY CURRENT USER
 
 //Check whether the user is logged in
-$loggedIn = isset($_SESSION['role']);
+$loggedIn = isset($_SESSION['user_id']);
 
+// Identify the user's role
 $userRole = $loggedIn
-    ? strtolower($_SESSION['role'])
+    ? strtolower($_SESSION['role'] ?? '')
     : 'public';
-
 
 
 

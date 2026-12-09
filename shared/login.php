@@ -143,6 +143,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 <body>
 
   <form action="index.php?page=login" method="POST" id="loginForm">
+      
 
     <div class="card">
 
@@ -161,7 +162,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <input type="submit" value="Log in">
 
         <p align="center">
-            No account? <a href="signup.php">Sign Up</a>
+            No account? <a href="index.php?page=signup">Sign Up</a>
         </p>
 
     </div>
@@ -169,7 +170,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     <p align="center">or</p>
 
     <div style="text-align:center;">
-        <a href="services.php" class="button">
+        <a href="index.php?page=services" class="button">
             Continue as Public User
         </a>
     </div>
