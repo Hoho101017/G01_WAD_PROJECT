@@ -9,10 +9,10 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../includes/db_connect.php';
 
 // Only logged-in members can see this page
-/*if (empty($_SESSION['customer_email'])) {
+if (empty($_SESSION['customer_email'])) {
     header('Location: login.php');
     exit;
-}*/
+}
 
 // Retrieve the registered member details from the database using a prepared statement
 $sql = "
@@ -38,12 +38,12 @@ $stmt->execute();
 $member = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-/*if (!$member) {
+if (!$member) {
     // Session points to a member that no longer exists
     session_destroy();
     header('Location: login.php');
     exit;
-}*/
+}
 
 // Escape output to prevent XSS
 function e($value): string {

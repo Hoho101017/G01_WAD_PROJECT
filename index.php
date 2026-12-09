@@ -8,13 +8,6 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$_SESSION['user_id'] = 1;
-$_SESSION['role'] = 'registered_member';
-$_SESSION['CUSTOMER_EMAIL'] = '104511@siswa.unimas.my';
-$_SESSION['CUSTOMER_PASSWORD'] = 'Huiying@311'; 
-$_SESSION['CUSTOMER_NAME'] = 'Jee Hui Ying';
-$_SESSION['CUSTOMER_PHONE'] = '011-12345678';
-
 //IDENTIFY CURRENT USER
 
 //Check whether the user is logged in
