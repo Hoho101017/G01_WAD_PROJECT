@@ -169,15 +169,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           method="POST"
           id="loginForm">
 
-        <div class="card">
+        <div class="card" main class="login-main">
 
-            <h1>Log In</h1>
+            <h2>Log In</h2>
 
             <label>Email*</label>
-            <input type="email" name="email" id="email" required>
+            <input type="email" name="email" id="email"  placeholder="example@gmail.com" required>
 
             <label>Password*</label>
-            <input type="password" name="password" id="password" required>
+            <input type="password" name="password" id="password" placeholder="Enter your password" required>
 
             <p id="errorMessage" style="color:red;">
                 <?php echo htmlspecialchars($errorMessage); ?>

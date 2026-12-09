@@ -1,0 +1,108 @@
+
+/* SIGNUP PAGE */
+
+
+.signup-page {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 20px 15px 30px;
+}
+
+.signup-page .signup-form {
+    width: 100%;
+    max-width: 600px;
+    flex: 0 1 600px;
+    box-sizing: border-box;
+}
+
+.signup-page .signup-card {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    margin: 20px 0;
+    padding: 25px;
+}
+
+.signup-title {
+    color: var(--dark-blue);
+    font-size: 28px;
+    font-weight: bold;
+}
+
+
+/* Email + OTP Button */
+
+.signup-email-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.signup-email-row .form-control {
+    flex: 1;
+    min-width: 0;
+}
+
+.signup-otp-btn {
+    white-space: nowrap;
+    min-width: 75px;
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.signup-otp-btn:hover {
+    background-color: var(--dark-blue);
+    border-color: var(--dark-blue);
+}
+
+.signup-otp-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+
+/* OTP Input Before Sending */
+
+#otp:disabled {
+    background-color: #E2E8F0;
+    color: #94A3B8;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+
+/* Create Account Button */
+
+.signup-submit-btn {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+    padding: 11px;
+    font-weight: 500;
+}
+
+.signup-submit-btn:hover {
+    background-color: var(--dark-blue);
+    border-color: var(--dark-blue);
+}
+
+
+/* Mobile Responsive */
+
+@media (max-width: 480px) {
+
+    .signup-card {
+        padding: 20px;
+    }
+
+    .signup-title {
+        font-size: 24px;
+    }
+
+    .signup-otp-btn {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+}

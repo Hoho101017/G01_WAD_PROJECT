@@ -23,12 +23,22 @@
 }
 
 /* General Styling */
-body {
+html,body {
     background-color: var(--background-color);
     color: var(--text-color);
     margin: 0;
     width: 100%;
 
+}
+body{
+ min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+
+}
+main {
+    flex: 1;
+    padding: 40px 20px;
 }
 
 /* Buttons */
@@ -77,6 +87,7 @@ h5 {
 
 
 /* Cards */
+/* Cards */
 .card {
     background-color: var(--white);
     border: 1px solid #BAE6FD;
@@ -87,7 +98,6 @@ h5 {
     padding: 25px;
     margin: 20px auto;
 }
-
 .dashboard-cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
@@ -202,7 +212,7 @@ h5 {
 
     box-sizing: border-box;
 
-
+}
     .container {
         width: 100%;
         padding: 20px;
@@ -237,4 +247,8 @@ h5 {
     .button:hover {
         background-color: #075985;
     }
-}
+
+
+
+
+

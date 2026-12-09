@@ -243,9 +243,25 @@ if ($userRole === 'admin') {
         rel="stylesheet">
 
 
-    <!-- Custom CSS -->
+   <!-- Custom CSS -->
 
     <link rel="stylesheet" href="assets/css/style.css">
+
+    <!-- Signup Page CSS -->
+    <?php if ($page === 'signup'): ?>
+
+        <link rel="stylesheet"
+            href="/G01_WAD_PROJECT/assets/css/sign_up.css?v=2">
+
+    <?php endif; ?>
+
+    <!-- Login Page CSS -->
+    <?php if ($page === 'login'): ?>
+
+        <link rel="stylesheet"
+            href="/G01_WAD_PROJECT/assets/css/login.css?v=2">
+
+    <?php endif; ?>
 
 </head>
 
