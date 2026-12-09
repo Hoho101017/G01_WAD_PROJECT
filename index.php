@@ -1,35 +1,25 @@
 <?php
 
 // MAIN PAGE CONTROLLER
+
 // START PHP SESSION
-
-
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-// SESSION VALUES SET ONLY FOR TEMPORARY TESTING TO TEST MEMBER PAGES 
-$_SESSION['user_id'] = 1;
-$_SESSION['role'] = 'member';
 
 //IDENTIFY CURRENT USER
 
-//Check whether the user is logged in
-$loggedIn = isset($_SESSION['role']);
+// IDENTIFY CURRENT USER
+$loggedIn = isset($_SESSION['admin_id']) || isset($_SESSION['user_id']);
 
 $userRole = $loggedIn
-    ? strtolower($_SESSION['role'])
+    ? strtolower($_SESSION['role'] ?? 'public')
     : 'public';
-
-
-
-
-//GET REQUESTED PAGE
 
 
 // Default page is Home
 // Services (Temporary Testing)
-$page = $_GET['page'] ?? 'profile';
+$page = $_GET['page'] ?? 'services';
 
 
 // DEFINE AVAILABLE PAGES

@@ -1,6 +1,6 @@
 <?php
 
-$password = "Yuan@719";
+$password = "Hong@427";
 
 $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
