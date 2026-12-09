@@ -159,21 +159,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function validateAddress() {
 
-        const address = addressInput.value.trim();
+    const address = addressInput.value.trim();
 
-        if (address === "") {
-            addressInput.setCustomValidity(
-                "Please enter your address."
-            );
-        } else if (address.length > 100) {
-            addressInput.setCustomValidity(
-                "Address must not exceed 100 characters."
-            );
-        } else {
-            addressInput.setCustomValidity("");
-        }
+    if (address === "") {
+
+        const message = "Please enter your address.";
+
+        addressInput.setCustomValidity(message);
+        showError(addressInput, message);
+
+    } else if (address.length > 100) {
+
+        const message = "Address must not exceed 100 characters.";
+
+        addressInput.setCustomValidity(message);
+        showError(addressInput, message);
+
+    } else {
+
+        addressInput.setCustomValidity("");
+        clearError(addressInput);
     }
-
+}
 
     // ========================================
     // 7. PASSWORD VALIDATION
