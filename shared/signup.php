@@ -24,9 +24,8 @@ $formData = [
 ];
 
 
-// ========================================
 // PROCESS SIGNUP FORM
-// ========================================
+
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -143,10 +142,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } else {
 
-            // ========================================
             // VERIFY EMAIL OTP
-            // ========================================
-
+          
             $otpData = $_SESSION['signup_otp'] ?? null;
 
             if (
@@ -202,10 +199,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             else {
 
-                // ========================================
+                
                 // HASH PASSWORD
-                // ========================================
-
+                
                 $hashedPassword = password_hash(
                     $password,
                     PASSWORD_DEFAULT
@@ -214,10 +210,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Generate Customer ID
                 $customerId = 'C' . strtoupper(bin2hex(random_bytes(6)));
 
-                // ========================================
+                
                 // INSERT CUSTOMER INTO DATABASE
-                // ========================================
-
+                
                 $insertStmt = $conn->prepare(
                     "INSERT INTO registered_member
                     (
@@ -294,7 +289,8 @@ $otpAvailable = (
     <form action="index.php?page=signup"
           method="POST"
           class="signup-form"
-          id="signupForm">
+          id="signupForm"
+          novalidate>
 
         <div class="card signup-card">
 
@@ -431,17 +427,17 @@ $otpAvailable = (
                     <div class="signup-email-row">
 
                         <input type="text"
-                            class="form-control"
-                            id="otp"
-                            name="otp"
-                            placeholder="Please send OTP first"
-                            maxlength="6"
-                            pattern="[0-9]{6}"
-                            inputmode="numeric"
-                            autocomplete="one-time-code"
-                            <?php echo $otpAvailable ? '' : 'disabled'; ?>
-                            required>
-
+                        class="form-control"
+                        id="otp"
+                        name="otp"
+                        data-otp-email="<?php echo $otpAvailable ? htmlspecialchars(strtolower($formData['email']), ENT_QUOTES, 'UTF-8') : ''; ?>"
+                        placeholder="<?php echo $otpAvailable ? 'Enter your 6-digit OTP' : 'Please send OTP first'; ?>"
+                        maxlength="6"
+                        pattern="[0-9]{6}"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        <?php echo $otpAvailable ? '' : 'disabled'; ?>
+                        required>
                         <button type="button"
                                 id="verifyOtpBtn"
                                 class="btn btn-primary"
@@ -548,185 +544,3 @@ $otpAvailable = (
 </div>
 
 
-<script>
-
-
-// OTP VERIFICATION FRONTEND
-
-
-const emailInput = document.getElementById("email");
-
-const sendOtpBtn = document.getElementById("sendOtpBtn");
-
-const otpInput = document.getElementById("otp");
-
-const otpMessage = document.getElementById("otpMessage");
-
-const signupForm = document.getElementById("signupForm");
-
-const passwordInput = document.getElementById("password");
-
-const confirmPasswordInput = document.getElementById("confirm_password");
-
-const csrfToken = document.getElementById("signupCsrf").value;
-
-let otpSentTo = <?php
-    echo json_encode(
-        $otpAvailable ? strtolower($formData['email']) : ''
-    );
-?>;
-
-
-// SEND OTP
-sendOtpBtn.addEventListener("click", async function () {
-
-    const email = emailInput.value.trim().toLowerCase();
-
-    if (!emailInput.checkValidity()) {
-
-        emailInput.reportValidity();
-
-        return;
-
-    }
-
-    try {
-
-        sendOtpBtn.disabled = true;
-
-        sendOtpBtn.textContent = "Sending...";
-
-        otpMessage.textContent = "";
-
-        const formData = new FormData();
-
-        formData.append("email", email);
-
-        formData.append("csrf_token", csrfToken);
-
-
-        const response = await fetch(
-            "shared/send_otp.php",
-            {
-                method: "POST",
-                body: formData
-            }
-        );
-
-
-        const result = await response.json();
-
-
-        if (!response.ok || !result.success) {
-
-            throw new Error(
-                result.message || "Unable to send OTP."
-            );
-
-        }
-
-
-        // OTP successfully sent
-
-        otpInput.disabled = false;
-
-        otpInput.value = "";
-
-        otpInput.placeholder = "Enter your 6-digit OTP";
-
-        otpSentTo = email;
-
-        otpInput.focus();
-
-        otpMessage.textContent = "OTP sent successfully. Please check your email.";
-
-        otpMessage.className = "text-success small";
-
-
-        sendOtpBtn.textContent = "Resend OTP";
-
-
-    } catch (error) {
-
-        otpMessage.textContent = error.message;
-
-        otpMessage.className = "text-danger small";
-
-        sendOtpBtn.textContent = "✉ OTP";
-
-    } finally {
-
-        sendOtpBtn.disabled = false;
-
-    }
-
-});
-
-
-// Disable OTP input if user changes email
-
-emailInput.addEventListener("input", function () {
-
-    const currentEmail = emailInput.value.trim().toLowerCase();
-
-    if (otpSentTo !== "" && currentEmail !== otpSentTo) {
-
-        otpInput.disabled = true;
-
-        otpInput.value = "";
-
-        otpInput.placeholder = "Please send OTP again";
-
-        otpSentTo = "";
-
-        otpMessage.textContent = "Email changed. Please request a new OTP.";
-
-        otpMessage.className = "text-warning small";
-
-    }
-
-});
-
-
-// Confirm password validation
-
-signupForm.addEventListener("submit", function (event) {
-
-    if (otpSentTo === "" ||
-        emailInput.value.trim().toLowerCase() !== otpSentTo) {
-
-        event.preventDefault();
-
-        otpMessage.textContent = "Please send OTP and verify the correct email.";
-
-        otpMessage.className = "text-danger small";
-
-        return;
-
-    }
-
-
-    if (passwordInput.value !== confirmPasswordInput.value) {
-
-        event.preventDefault();
-
-        confirmPasswordInput.setCustomValidity("Passwords do not match.");
-
-        confirmPasswordInput.reportValidity();
-
-    } else {
-
-        confirmPasswordInput.setCustomValidity("");
-
-    }
-
-});
-
-
-confirmPasswordInput.addEventListener("input", function () {
-
-    confirmPasswordInput.setCustomValidity("");
-
-});
-
-</script>

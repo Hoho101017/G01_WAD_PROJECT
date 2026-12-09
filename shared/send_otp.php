@@ -156,6 +156,8 @@ if (!$mailSent) {
 
 }
 
+// Invalidate previous verification when requesting a new OTP
+unset($_SESSION['signup_otp_verified']);
 
 // Save OTP information in PHP Session
 
