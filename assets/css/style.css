@@ -249,12 +249,6 @@ h5 {
     }
 
 
-/* Login Page Only */
-.login-main {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    flex: 1;
-    padding: 40px 20px;
-}
+
+
+
