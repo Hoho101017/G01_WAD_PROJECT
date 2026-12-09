@@ -4,7 +4,7 @@
 session_start();
 
 // Database connection
-require_once 'db_connect.php';
+require_once __DIR__ . '/../includes/db_connect.php';
 
 // Allow only logged-in members can see this page
 if (empty($_SESSION['customer_email'])) {
@@ -22,8 +22,22 @@ const COL_ADDRESS = 'CUSTOMER_ADDRESS';
 const COL_PHOTO   = 'CUSTOMER_PHOTO';
 
 // Retrieve the registered member from database 
-$sql  = "SELECT * FROM registered_members WHERE " . COL_EMAIL . " = ? LIMIT 1";
+$sql  = "
+    SELECT 
+    rm.CUSTOMER_NAME,
+    rm.CUSTOMER_PHONE,
+    rm.CUSTOMER_ADDRESS,
+    rm.CUSTOMER_EMAIL,
+    rm.CUSTOMER_DOB,
+    rm.CUSTOMER_GENDER,
+    mpi.FILE_PATH AS CUSTOMER_PHOTO
+    FROM registered_member rm 
+    LEFT JOIN member_profile_image mpi 
+    ON rm.CUSTOMER_ID = mpi.CUSTOMER_ID 
+    WHERE rm.CUSTOMER_EMAIL = ? LIMIT 1";
+
 $stmt = $conn->prepare($sql);
+
 if (!$stmt) {
     die("SQL Prepare Error: " . $conn->error);
 }
@@ -67,7 +81,8 @@ if ($rawDob && $rawDob !== '0000-00-00' && strtotime($rawDob)) {
 }
 
 // Profile picture: use uploaded file only if it exists, otherwise default icon
-$hasPhoto = $photo !== '' && file_exists(__DIR__ . '/' . $photo);
+$ProjectRoot = dirname(__DIR__);
+$hasPhoto = $photo !== '' && file_exists($ProjectRoot . '/' . $photo);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -140,7 +155,7 @@ $hasPhoto = $photo !== '' && file_exists(__DIR__ . '/' . $photo);
     </style>
 </head>
 <body>
-    <?php include 'header.php'; ?>
+    <?php include __DIR__ . '/../includes/header.php'; ?>
 
     <main class="container">
         <h1>Your Profile</h1>
@@ -150,7 +165,7 @@ $hasPhoto = $photo !== '' && file_exists(__DIR__ . '/' . $photo);
             <!-- Left: picture, name, buttons -->
             <section class="card profile-card">
                 <?php if ($hasPhoto): ?>
-                    <img class="avatar" src="<?= e($photo) ?>" alt="Profile picture of <?= e($name) ?>">
+                    <img class="avatar" src="../<?= e($photo) ?>" alt="Profile picture of <?= e($name) ?>">
                 <?php else: ?>
                     <!-- Default avatar (no image file needed) -->
                     <svg class="avatar" viewBox="0 0 100 100" role="img" aria-label="Default profile picture">
@@ -199,6 +214,6 @@ $hasPhoto = $photo !== '' && file_exists(__DIR__ . '/' . $photo);
         </div>
     </main>
 
-    <?php include 'footer.php'; ?>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>
