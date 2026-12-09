@@ -19,6 +19,8 @@ $successMessage = "";
 $formData = [
     'full_name' => '',
     'phone' => '',
+    'gender' => '',
+    'dob' => '',
     'email' => '',
     'address' => ''
 ];
@@ -31,6 +33,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $fullName = trim($_POST['full_name'] ?? '');
     $phone = trim($_POST['phone'] ?? '');
+    $gender = trim($_POST['gender'] ?? '');
+    $dob = trim($_POST['dob'] ?? '');
     $email = strtolower(trim($_POST['email'] ?? ''));
     $otp = trim($_POST['otp'] ?? '');
     $address = trim($_POST['address'] ?? '');
@@ -40,6 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $formData = [
         'full_name' => $fullName,
         'phone' => $phone,
+        'gender' => $gender,
+        'dob' => $dob,
         'email' => $email,
         'address' => $address
     ];
@@ -97,6 +103,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errorMessage = "Please enter a valid email address.";
 
     }
+
+    // Validate Gender
+elseif (
+    $gender !== '' &&
+    !in_array($gender, ['Male', 'Female'], true)
+) {
+
+    $errorMessage = "Please select a valid gender.";
+
+}
+
+// Validate Date of Birth
+elseif ($dob !== '') {
+
+    $date = DateTime::createFromFormat('!Y-m-d', $dob);
+
+    if (
+        !$date ||
+        $date->format('Y-m-d') !== $dob ||
+        $date > new DateTime('today')
+    ) {
+
+        $errorMessage = "Please enter a valid date of birth.";
+
+    }
+
+}
+
+    // Validate Gender
+    elseif (
+        $gender !== '' &&
+        !in_array($gender, ['Male', 'Female'], true)
+    ) {
+
+        $errorMessage = "Please select a valid gender.";
+
+    }
+
+    // Validate Date of Birth
+    elseif ($dob !== '') {
+
+        $date = DateTime::createFromFormat('!Y-m-d', $dob);
+
+        if (
+            !$date ||
+            $date->format('Y-m-d') !== $dob ||
+            $date > new DateTime('today')
+        ) {
+
+            $errorMessage = "Please enter a valid date of birth.";
+
+        }
+
+}
 
     // Validate Address
     elseif (strlen($address) > 100) {
@@ -214,23 +274,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // INSERT CUSTOMER INTO DATABASE
                 
                 $insertStmt = $conn->prepare(
-                    "INSERT INTO registered_member
-                    (
-                        CUSTOMER_ID,
-                        CUSTOMER_NAME,
-                        CUSTOMER_PHONE,
-                        CUSTOMER_ADDRESS,
-                        CUSTOMER_EMAIL,
-                        CUSTOMER_PASSWORD
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?)"
-                );
+                "INSERT INTO registered_member
+                (
+                    CUSTOMER_ID,
+                    CUSTOMER_NAME,
+                    CUSTOMER_PHONE,
+                    CUSTOMER_GENDER,
+                    CUSTOMER_DOB,
+                    CUSTOMER_ADDRESS,
+                    CUSTOMER_EMAIL,
+                    CUSTOMER_PASSWORD
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            );
+
+              $genderValue = $gender !== '' ? $gender : null;
+                $dobValue = $dob !== '' ? $dob : null;
 
                 $insertStmt->bind_param(
-                    "ssssss",
+                    "ssssssss",
                     $customerId,
                     $fullName,
                     $phone,
+                    $genderValue,
+                    $dobValue,
                     $address,
                     $email,
                     $hashedPassword
@@ -253,6 +320,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $formData = [
                         'full_name' => '',
                         'phone' => '',
+                        'gender' => '',
+                        'dob' => '',
                         'email' => '',
                         'address' => ''
                     ];
@@ -373,6 +442,52 @@ $otpAvailable = (
                        maxlength="15"
                        value="<?php echo htmlspecialchars($formData['phone']); ?>"
                        required>
+
+            </div>
+
+            <!-- GENDER -->
+
+            <div class="mb-3">
+
+                <label for="gender" class="form-label">
+                    Gender
+                </label>
+
+                <select class="form-select"
+                        id="gender"
+                        name="gender">
+
+                    <option value="">Select your gender</option>
+
+                    <option value="Male"
+                        <?php echo ($formData['gender'] ?? '') === 'Male' ? 'selected' : ''; ?>>
+                        Male
+                    </option>
+
+                    <option value="Female"
+                        <?php echo ($formData['gender'] ?? '') === 'Female' ? 'selected' : ''; ?>>
+                        Female
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <!-- DATE OF BIRTH -->
+
+            <div class="mb-3">
+
+                <label for="dob" class="form-label">
+                    Date of Birth
+                </label>
+
+                <input type="date"
+                    class="form-control"
+                    id="dob"
+                    name="dob"
+                    max="<?php echo date('Y-m-d'); ?>"
+                    value="<?php echo htmlspecialchars($formData['dob'] ?? ''); ?>">
 
             </div>
 
