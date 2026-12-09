@@ -9,10 +9,10 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../includes/db_connect.php';
 
 // Only logged-in members can see this page
-if (empty($_SESSION['customer_email'])) {
-    header('Location: /G01_WAD_PROJECT/index.php?page=login');
+/*if (empty($_SESSION['customer_email'])) {
+    header('Location: login.php');
     exit;
-}
+}*/
 
 // Retrieve the registered member details from the database using a prepared statement
 $sql = "
@@ -38,12 +38,12 @@ $stmt->execute();
 $member = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-if (!$member) {
+/*if (!$member) {
     // Session points to a member that no longer exists
     session_destroy();
     header('Location: login.php');
     exit;
-}
+}*/
 
 // Escape output to prevent XSS
 function e($value): string {
@@ -82,7 +82,7 @@ $hasPhoto    = $photo !== '' && file_exists($projectRoot . '/' . $photo);
         .profile-page {
             box-sizing: border-box;
             width: 100%;
-            max-width: 1100px;
+            max-width: 1250px;
             margin: 0 auto;
             padding: 24px 20px 40px;
             font-family: system-ui, "Segoe UI", Arial, sans-serif;
@@ -173,8 +173,6 @@ $hasPhoto    = $photo !== '' && file_exists($projectRoot . '/' . $photo);
     </style>
 </head>
 <body>
-    <?php include __DIR__ . '/../includes/header.php'; ?>
-
     <main class="profile-page">
         <h1>Your Profile</h1>
 
@@ -232,7 +230,5 @@ $hasPhoto    = $photo !== '' && file_exists($projectRoot . '/' . $photo);
 
         </div>
     </main>
-
-    <?php include __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>
