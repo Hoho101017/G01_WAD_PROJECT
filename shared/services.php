@@ -1,5 +1,8 @@
 <?php
 
+ if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 //UI-03
 
 // Service information for the prototype
