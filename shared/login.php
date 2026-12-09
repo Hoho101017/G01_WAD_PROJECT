@@ -1,3 +1,4 @@
+
 <?php
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -6,74 +7,83 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../includes/db_connect.php';
 
-$errorMessage = "";
+$errorMessage = '';
 
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
+// DISPLAY LOGIN ERROR
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+
+    $errorMessage = $_SESSION['login_error'] ?? '';
+    unset($_SESSION['login_error']);
+
+}
+
+// PROCESS LOGIN
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
 
     if ($email === '' || $password === '') {
 
-        $errorMessage = "Please fill in all fields.";
+        $errorMessage = 'Please fill in all fields.';
 
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
-        $errorMessage = "Please enter a valid email address.";
+        $errorMessage = 'Please enter a valid email address.';
 
     } else {
 
-        $adminEmail = '/^\d+@siswa\.unimas\.my$/i';
+        // STEP 1: CHECK ADMINISTRATOR TABLE
+        $stmt = $conn->prepare(
+            "SELECT ADMIN_ID, ADMIN_PASSWORD, ADMIN_USERNAME
+             FROM administrator
+             WHERE ADMIN_ID = ?"
+        );
 
-        if (preg_match($adminEmail, $email)) {
+        if (!$stmt) {
+            die("Database error: " . $conn->error);
+        }
 
-            $stmt = $conn->prepare(
-                "SELECT ADMIN_ID, ADMIN_PASSWORD, ADMIN_USERNAME
-                 FROM administrator
-                 WHERE ADMIN_ID = ?"
-            );
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
 
-            if (!$stmt) {
-                die("Database error: " . $conn->error);
-            }
+        $admin = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
 
-            $stmt->bind_param("s", $email);
-            $stmt->execute();
+        // ADMIN FOUND
+        if ($admin) {
 
-            $result = $stmt->get_result();
+            if (password_verify($password, $admin['ADMIN_PASSWORD'])) {
 
-            if ($result->num_rows === 1) {
+                session_regenerate_id(true);
 
-                $admin = $result->fetch_assoc();
+                // Clear Member Session
+                unset(
+                    $_SESSION['user_id'],
+                    $_SESSION['email'],
+                    $_SESSION['customer_email'],
+                    $_SESSION['name']
+                );
 
-                if (password_verify($password, $admin['ADMIN_PASSWORD'])) {
+                // Set Admin Session
+                $_SESSION['admin_id'] = $admin['ADMIN_ID'];
+                $_SESSION['admin_username'] = $admin['ADMIN_USERNAME'];
+                $_SESSION['role'] = 'admin';
+                $_SESSION['user_type'] = 'admin';
 
-                   session_regenerate_id(true);
-
-                            $_SESSION['admin_id'] = $admin['ADMIN_ID'];
-                            $_SESSION['admin_username'] = $admin['ADMIN_USERNAME'];
-
-                            $_SESSION['role'] = 'admin';
-                            $_SESSION['user_type'] = 'admin';
-
-                            header("Location: /G01_WAD_PROJECT/index.php?page=dashboard");
-                            exit();
-
-                } else {
-
-                    $errorMessage = "Invalid email or password.";
-
-                }
+                header("Location: /G01_WAD_PROJECT/index.php?page=dashboard");
+                exit();
 
             } else {
 
-                $errorMessage = "Invalid email or password.";
+                $errorMessage = 'Invalid email or password.';
 
             }
 
-            $stmt->close();
+        }
 
-        } else {
+        // STEP 2: IF NOT ADMIN, CHECK REGISTERED MEMBER TABLE
+        else {
 
             $stmt = $conn->prepare(
                 "SELECT CUSTOMER_ID,
@@ -91,91 +101,109 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt->bind_param("s", $email);
             $stmt->execute();
 
-            $result = $stmt->get_result();
+            $user = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
 
-            if ($result->num_rows === 1) {
+            if ($user && password_verify($password, $user['CUSTOMER_PASSWORD'])) {
 
-                $user = $result->fetch_assoc();
+                session_regenerate_id(true);
 
-                if (password_verify($password, $user['CUSTOMER_PASSWORD'])) {
-                    session_regenerate_id(true);
+                // Clear Admin Session
+                unset(
+                    $_SESSION['admin_id'],
+                    $_SESSION['admin_username']
+                );
 
-                        $_SESSION['user_id'] = $user['CUSTOMER_ID'];
-                        $_SESSION['email'] = $user['CUSTOMER_EMAIL'];
-                        $_SESSION['customer_email'] = $user['CUSTOMER_EMAIL'];
-                        $_SESSION['name'] = $user['CUSTOMER_NAME'];
+                // Set Member Session
+                $_SESSION['user_id'] = $user['CUSTOMER_ID'];
+                $_SESSION['email'] = $user['CUSTOMER_EMAIL'];
+                $_SESSION['customer_email'] = $user['CUSTOMER_EMAIL'];
+                $_SESSION['name'] = $user['CUSTOMER_NAME'];
+                $_SESSION['role'] = 'member';
+                $_SESSION['user_type'] = 'member';
 
-                        $_SESSION['role'] = 'member';
-                        $_SESSION['user_type'] = 'member';
-
-                        header("Location: /G01_WAD_PROJECT/index.php?page=services");
-                        exit();
-
-                } else {
-
-                    $errorMessage = "Invalid email or password.";
-
-                }
+                header("Location: /G01_WAD_PROJECT/index.php?page=services");
+                exit();
 
             } else {
 
-                $errorMessage = "Invalid email or password.";
+                $errorMessage = 'Invalid email or password.';
 
             }
 
-            $stmt->close();
-
         }
+
     }
+
+    // REDIRECT AFTER FAILED LOGIN
+    if ($errorMessage !== '') {
+
+        $_SESSION['login_error'] = $errorMessage;
+
+        header("Location: /G01_WAD_PROJECT/index.php?page=login");
+        exit();
+
+    }
+
 }
 
 ?>
 
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Log In</title>
-    <script src="../assets/js/login.js" defer></script>
+
+    <script src="/G01_WAD_PROJECT/assets/js/login.js" defer></script>
+
 </head>
+
 <body>
 
-  <form action="index.php?page=login" method="POST" id="loginForm">
-      
+    <form action="/G01_WAD_PROJECT/index.php?page=login"
+          method="POST"
+          id="loginForm">
 
-    <div class="card">
+        <div class="card">
 
-        <h1>Log In</h1>
+            <h1>Log In</h1>
 
-        <label>Email*</label>
-        <input type="email" name="email" id="email" required>
+            <label>Email*</label>
+            <input type="email" name="email" id="email" required>
 
-        <label>Password*</label>
-        <input type="password" name="password" id="password" required>
+            <label>Password*</label>
+            <input type="password" name="password" id="password" required>
 
-        <p id="errorMessage" style="color:red;">
-            <?php echo htmlspecialchars($errorMessage); ?>
-        </p>
+            <p id="errorMessage" style="color:red;">
+                <?php echo htmlspecialchars($errorMessage); ?>
+            </p>
 
-        <input type="submit" value="Log in">
+            <input type="submit" value="Log in">
 
-        <p align="center">
-            No account? <a href="index.php?page=signup">Sign Up</a>
-        </p>
+            <p align="center">
+                No account?
+                <a href="/G01_WAD_PROJECT/index.php?page=signup">Sign Up</a>
+            </p>
 
-    </div>
+        </div>
 
-    <p align="center">or</p>
+        <p align="center">or</p>
 
-    <div style="text-align:center;">
-        <a href="index.php?page=services" class="button">
-            Continue as Public User
-        </a>
-    </div>
+        <div style="text-align:center;">
 
-</form>
+            <a href="/G01_WAD_PROJECT/index.php?page=services"
+               class="button">
+                Continue as Public User
+            </a>
+
+        </div>
+
+    </form>
 
 </body>
 </html>

@@ -1,34 +1,32 @@
 <?php
 
 // MAIN PAGE CONTROLLER
+
 // START PHP SESSION
-
-
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$_SESSION['user_id'] = 1;
-$_SESSION['role'] = 'member';
+// GET REQUESTED PAGE
+$page = $_GET['page'] ?? 'home';
 
-//IDENTIFY CURRENT USER
+// PROCESS LOGIN BEFORE HTML OUTPUT
+if ($page === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    require __DIR__ . '/shared/login.php';
+    exit();
+}
 
-//Check whether the user is logged in
-$loggedIn = isset($_SESSION['user_id']);
+// IDENTIFY CURRENT USER
+$loggedIn = isset($_SESSION['admin_id']) || isset($_SESSION['user_id']);
 
-// Identify the user's role
 $userRole = $loggedIn
-    ? strtolower($_SESSION['role'] ?? '')
+    ? strtolower($_SESSION['role'] ?? 'public')
     : 'public';
-
-
-
-//GET REQUESTED PAGE
 
 
 // Default page is Home
 // Services (Temporary Testing)
-$page = $_GET['page'] ?? 'profile';
+$page = $_GET['page'] ?? 'home';
 
 
 // DEFINE AVAILABLE PAGES
