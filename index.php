@@ -34,9 +34,9 @@ $page = $_GET['page'] ?? 'profile';
 // DEFINE AVAILABLE PAGES
 
 $pages = [
- 
+
     // PUBLIC USER AND MEMBERS PAGES
-  
+
 
     'home' => [
         'file' => 'shared/home.php',
@@ -151,10 +151,9 @@ if (!array_key_exists($page, $pages)) {
 
     http_response_code(404);
     $page = null;
-
 }
 
- 
+
 // CHECK USER AUTHORIZATION
 
 
@@ -169,16 +168,13 @@ if ($page !== null) {
 
             header("Location: index.php?page=login");
             exit();
-
         }
 
         if ($userRole !== 'member') {
 
             http_response_code(403);
             $page = null;
-
         }
-
     }
 
 
@@ -189,18 +185,14 @@ if ($page !== null) {
 
             header("Location: index.php?page=login");
             exit();
-
         }
 
         if ($userRole !== 'admin') {
 
             http_response_code(403);
             $page = null;
-
         }
-
     }
-
 }
 
 
@@ -218,11 +210,9 @@ $pageTitle = ($page !== null)
 if ($userRole === 'admin') {
 
     $headerFile = 'includes/admin_header.php';
-
 } else {
 
     $headerFile = 'includes/header.php';
-
 }
 
 ?>
@@ -235,7 +225,7 @@ if ($userRole === 'admin') {
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>
         <?php echo htmlspecialchars($pageTitle); ?>
@@ -272,11 +262,10 @@ if ($userRole === 'admin') {
 
             // Include the selected page content
             include $pages[$page]['file'];
-
         } else {
 
             // Display error message
-            ?>
+        ?>
 
             <div class="container text-center mt-5">
 
@@ -288,7 +277,7 @@ if ($userRole === 'admin') {
                 </p>
 
                 <a href="index.php?page=home"
-                   class="btn btn-success">
+                    class="btn btn-success">
 
                     Back to Home
 
@@ -296,7 +285,7 @@ if ($userRole === 'admin') {
 
             </div>
 
-            <?php
+        <?php
 
         }
 
@@ -305,7 +294,7 @@ if ($userRole === 'admin') {
     </main>
 
 
-   <!--FOOTER-->
+    <!--FOOTER-->
 
     <?php include 'includes/footer.php'; ?>
 
@@ -320,6 +309,14 @@ if ($userRole === 'admin') {
 
     <!--Custom JavaScript-->
     <script src="assets/js/script.js"></script>
+
+    <!--Load chart script for admin dashboard-->
+    <?php if ($page === 'dashboard'): ?>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.1/chart.min.js"></script>
+        <script src="assets/js/bookings-by-service-chart.js"></script>
+        <script src="assets/js/bookings-week-chart.js"></script>
+    <?php endif; ?>
+
 
 
 </body>

@@ -11,7 +11,7 @@
 
 .center-justification {
     text-align: center;
-    
+
 }
 
 /* Promotional Banner */
@@ -43,6 +43,8 @@ body {
 }
 
 .btn-secondary-rounded {
+    color: var(--text-color);
+    text-decoration: none;
     background-color: var(--secondary-color);
     border: none;
     border-radius: 10px;
@@ -56,6 +58,8 @@ body {
 }
 
 .btn-secondary-rounded:hover {
+    color: var(--text-color);
+    text-decoration: none;
     background-color: var(--primary-color);
     border: none;
 
@@ -93,6 +97,8 @@ h5 {
 }
 
 .dashboard-card {
+    display: flex;
+    flex-direction: column;
     background-color: var(--white);
     min-width: 0;
     box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
@@ -114,9 +120,14 @@ h5 {
 }
 
 .dashboard-card-container {
-    padding: 2px 16px 16px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 20px 20px;
 }
-
+.dashboard-card-container .btn-secondary-rounded {
+    margin: auto auto 0;
+}
 
 
 
@@ -172,7 +183,7 @@ h5 {
 
 .whatsapp-float img {
     width: 50px !important;
-    height:50px !important;
+    height: 50px !important;
     max-width: 50px !important;
     object-fit: contain;
     display: block;
@@ -187,42 +198,45 @@ h5 {
     height: 50%;
     object-fit: contain;
     display: block;
-*{
 
     box-sizing: border-box;
 }}
 
-.container{
-    width: 100%;
-    padding: 20px;
-    margin: 0 auto;
-    max-width: 1200px;
- 
-}
-
-.service-container{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 20px;
-}
-
-@media (max-width: 768px) {
-    .service-container{
-        grid-template-columns: 1fr;
+        box-sizing: border-box;
     }
-}
 
-.button {
-    display: inline-block;
-    background-color: #0284C7;
-    color: white;
-    padding: 12px 24px;
-    border-radius: 8px;
-    text-decoration: none;
-    font-size: 16px;
-    cursor: pointer;
-}
+    .container {
+        width: 100%;
+        padding: 20px;
+        margin: 0 auto;
+        max-width: 1200px;
 
-.button:hover {
-    background-color: #075985;
+    }
+
+    .service-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+        .service-container {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .button {
+        display: inline-block;
+        background-color: #0284C7;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    .button:hover {
+        background-color: #075985;
+    }
 }
