@@ -372,7 +372,7 @@ const result = JSON.parse(responseText);
             otpVerifyMessage.textContent = "";
 
             otpMessage.textContent =
-                "OTP sent successfully. Please check your email.";
+                "OTP sent successfully. Please check your email (including the junk folder).";
 
             otpMessage.className = "text-success small";
 
