@@ -9,7 +9,7 @@ $ids = isset($_GET['payment_id'])
 
 // get_orders() filters by member, so nobody can open another member's receipt
 $orders = $ids ? get_orders($conn, (string) $_SESSION['user_id'], $ids) : [];
-$total  = array_sum(array_column($orders, 'PAYMENT_AMOUNT'));
+$total  = array_sum(array_column($orders, 'SERVICE_PRICE'));
 ?>
 <style>
     .receipt-box { border: 1px solid #222; border-radius: 8px; background: #fff; padding: 24px; margin-bottom: 16px; }
