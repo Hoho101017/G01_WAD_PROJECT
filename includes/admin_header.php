@@ -112,7 +112,7 @@ if ($loggedIn && $role === 'admin'):
                 <li class="nav-item">
 
                     <a class="nav-link"
-                       href="logout.php"
+                       href="shared/logout.php"
                        onclick="return confirm('Are you sure you want to log out?');">
 
                         Logout
