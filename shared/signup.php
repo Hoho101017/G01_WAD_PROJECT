@@ -70,84 +70,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errorMessage = "Invalid request. Please refresh the page.";
 
     }
+// Initialize validation errors
+$errors = [];
 
-    // Check required fields
-    elseif (
-        $fullName === '' ||
-        $phone === '' ||
-        $email === '' ||
-        $otp === '' ||
-        $address === '' ||
-        $password === '' ||
-        $confirmPassword === ''
-    ) {
+// Check required fields
+if (
+    $fullName === '' ||
+    $phone === '' ||
+    $email === '' ||
+    $otp === '' ||
+    $address === '' ||
+    $password === '' ||
+    $confirmPassword === ''
+) {
+    $errors[] = "Please fill in all required fields.";
+}
 
-        $errorMessage = "Please fill in all required fields.";
+// Validate Full Name
+if (strlen($fullName) > 100) {
+    $errors[] = "Full name must not exceed 100 characters.";
+}
 
-    }
+// Validate Malaysian Phone Number
+if (!preg_match('/^01[0-9]{8,9}$/', $phone)) {
+    $errors[] = "Please enter a valid Malaysian phone number (e.g. 0123456789).";
+}
 
-    // Validate Full Name
-    elseif (strlen($fullName) > 100) {
+// Validate Email
+if (
+    !filter_var($email, FILTER_VALIDATE_EMAIL) ||
+    strlen($email) > 50
+) {
+    $errors[] = "Please enter a valid email address.";
+}
 
-        $errorMessage = "Full name must not exceed 100 characters.";
+// Validate Gender
+if (
+    $gender !== '' &&
+    !in_array($gender, ['Male', 'Female'], true)
+) {
+    $errors[] = "Please select a valid gender.";
+}
 
-    }
+// Validate Date of Birth
+if ($dobInvalid) {
+    $errors[] = "Please enter a valid date of birth.";
+}
 
-    // Validate Malaysian Phone Number
-    elseif (!preg_match('/^01[0-9]{8,9}$/', $phone)) {
+// Validate Address
+if (strlen($address) > 100) {
+    $errors[] = "Address must not exceed 100 characters.";
+}
 
-        $errorMessage = "Please enter a valid Malaysian phone number (e.g. 0123456789).";
+// Validate Password Length
+if (strlen($password) < 8) {
+    $errors[] = "Password must contain at least 8 characters.";
+}
 
-    }
+// Confirm Password
+if ($password !== $confirmPassword) {
+    $errors[] = "Passwords do not match.";
+}
 
-    // Validate Email
-    elseif (
-        !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-        strlen($email) > 50
-    ) {
-
-        $errorMessage = "Please enter a valid email address.";
-
-    }
-
-    // Validate Gender
-    elseif (
-        $gender !== '' &&
-        !in_array($gender, ['Male', 'Female'], true)
-    ) {
-
-        $errorMessage = "Please select a valid gender.";
-
-    }
-
-    // Validate Date of Birth
-    elseif ($dobInvalid) {
-
-        $errorMessage = "Please enter a valid date of birth.";
-
-    }
-
-    // Validate Address
-    elseif (strlen($address) > 100) {
-
-        $errorMessage = "Address must not exceed 100 characters.";
-
-    }
-
-    // Validate Password Length
-    elseif (strlen($password) < 8) {
-
-        $errorMessage = "Password must contain at least 8 characters.";
-
-    }
-
-    // Confirm Password
-    elseif ($password !== $confirmPassword) {
-
-        $errorMessage = "Passwords do not match.";
-
-    }
-
+// Display validation errors
+if (!empty($errors)) {
+    $errorMessage = implode("<br>", $errors);
+}
+   
     else {
 
         // Check whether email already exists
