@@ -1,5 +1,4 @@
 <?php
-// includes/mailer.php
 // Sends the site's emails through SMTP using PHPMailer.
 //
 // Interface:
@@ -18,7 +17,7 @@ const MAIL_COMPANY = 'Madam Housekeeping Company';
 function mail__config(): array {
     static $config = null;
     if ($config === null) {
-        $file   = __DIR__ . '/mail_config.php';          // fixed path, no user input
+        $file   = __DIR__ . '/mail_config.php';         
         $config = is_file($file) ? (array)(require $file) : [];
     }
     return $config;
@@ -26,17 +25,23 @@ function mail__config(): array {
 
 /** Make PHPMailer available (Composer or a manual copy in includes/PHPMailer/). */
 function mail__load_phpmailer(): bool {
-    $autoload = dirname(__DIR__) . '/vendor/autoload.php';
-    $manual   = __DIR__ . '/PHPMailer/src/PHPMailer.php';
+    $autoload = dirname(__DIR__) . 'vendor/autoload.php';
+    if (is_file($autoload)){
+        require_once $autoload;
+        return true;
+    }
+    return false;
+
+    $manual   = __DIR__ . '/../PHPMailer/src/PHPMailer.php';
 
     if (is_file($autoload)) {
         require_once $autoload;
         return true;
     }
     if (is_file($manual)) {
-        require_once __DIR__ . '/PHPMailer/src/Exception.php';
-        require_once __DIR__ . '/PHPMailer/src/PHPMailer.php';
-        require_once __DIR__ . '/PHPMailer/src/SMTP.php';
+        require_once __DIR__ . 'PHPMailer/src/Exception.php';
+        require_once __DIR__ . 'PHPMailer/src/PHPMailer.php';
+        require_once __DIR__ . 'PHPMailer/src/SMTP.php';
         return true;
     }
     return false;
@@ -89,6 +94,10 @@ function mail__send(string $toEmail, string $toName, string $subject, string $ht
 
     try {
         $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+        $mail->SMTPDebug = 2;                               // temp debug
+        $mail->Debugoutput = funtion ($str, $level){        
+            error_log("SMTP Debug [$level]: $str");
+        };
         $mail->isSMTP();
         $mail->Host       = (string)$cfg['host'];
         $mail->SMTPAuth   = true;
