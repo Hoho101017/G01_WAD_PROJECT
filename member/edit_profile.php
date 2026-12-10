@@ -1,14 +1,10 @@
 <?php
 // Edit Profile UI
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 // Database connection
 require_once __DIR__ . '/../includes/db_connect.php';
 
-// Escape output to prevent XSS (skipped if header.php already defines e())
+// Escape output to prevent XSS 
 if (!function_exists('e')) {
     function e($value): string {
         return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
@@ -31,19 +27,17 @@ function run_stmt(mysqli $conn, string $sql, string $types, array $params): void
 }
 
 // Only logged-in members can edit their profile
-// TEST ONLY (no login page yet): uncomment and use a real email from registered_member
-$_SESSION['customer_email'] = '104511@siswa.unimas.my';
-if (empty($_SESSION['customer_email'])) {
-    header('Location: login.php');
-    exit;
+$customerId = isset($_SESSION['user_id']) ? (string)$_SESSION['user_id'] : null;
+if ($customerId === null) {
+    echo '<p class="text-center mt-5">Please log in to edit your profile.</p>';
+    return;
 }
 
-// ---------------------------------------------------------------
-// Load the current member (same query as profile.php, plus the ID)
-// ---------------------------------------------------------------
+// -------------------------
+// Load the current member 
+// -------------------------
 $sql = "
     SELECT
-        rm.CUSTOMER_ID,
         rm.CUSTOMER_NAME,
         rm.CUSTOMER_PHONE,
         rm.CUSTOMER_ADDRESS,
@@ -53,27 +47,24 @@ $sql = "
         mpi.FILE_PATH AS CUSTOMER_PHOTO
     FROM registered_member rm
     LEFT JOIN member_profile_image mpi ON rm.CUSTOMER_ID = mpi.CUSTOMER_ID
-    WHERE rm.CUSTOMER_EMAIL = ?
+    WHERE rm.CUSTOMER_ID = ?
     LIMIT 1";
 
 $stmt = $conn->prepare($sql);
 if (!$stmt) {
     die("SQL Prepare Error: " . $conn->error);
 }
-$stmt->bind_param('s', $_SESSION['customer_email']);
+$stmt->bind_param('s', $customerId);
 $stmt->execute();
 $member = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
 if (!$member) {
-    // Session points to a member that no longer exists
-    session_destroy();
-    header('Location: login.php');
-    exit;
+    echo '<p class="text-center mt-5">Your member account could not be found.</p>';
+    return;
 }
 
-$customerId   = $member['CUSTOMER_ID'];
-$oldPhotoRel  = $member['CUSTOMER_PHOTO'] ?? '';
+$oldPhotoRel = ltrim($member['CUSTOMER_PHOTO'] ?? '', '/');
 
 // ---------------------------------------------------------------
 // Settings
@@ -89,9 +80,9 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// ---------------------------------------------------------------
-// Form values (start with what is in the database)
-// ---------------------------------------------------------------
+// -------------
+// Form values 
+// --------------
 $dobDb = $member['CUSTOMER_DOB'] ?? '';
 $form = [
     'name'    => $member['CUSTOMER_NAME'],
@@ -103,9 +94,9 @@ $form = [
 ];
 $errors = [];
 
-// ---------------------------------------------------------------
+// ---------------------------
 // Handle form submission
-// ---------------------------------------------------------------
+// ---------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!hash_equals($_SESSION['csrf_token'], (string)($_POST['csrf_token'] ?? ''))) {
@@ -148,12 +139,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Gender (optional)
+    // Gender 
     if (!in_array($form['gender'], ['', 'Male', 'Female'], true)) {
         $errors[] = 'Please select a valid gender.';
     }
 
-    // Date of birth (optional)
+    // Date of birth 
     if ($form['dob'] !== '') {
         $d = DateTime::createFromFormat('Y-m-d', $form['dob']);
         if (!$d || $d->format('Y-m-d') !== $form['dob']) {
@@ -165,15 +156,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Address (optional)
+    // Address 
     if (mb_strlen($form['address']) > 100) {
         $errors[] = 'Address must not exceed 100 characters.';
     }
 
-    // Profile photo (optional)
+    // Profile photo 
     $removePhoto = isset($_POST['remove_photo']);
-    $newTmp = null;
-    $newExt = null;
+    $newTmp  = null;
+    $newExt  = null;
+    $newMime = null;
 
     if (isset($_FILES['photo']) && $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE) {
         $f = $_FILES['photo'];
@@ -186,16 +178,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!isset($allowedPhotos[$mime]) || @getimagesize($f['tmp_name']) === false) {
                 $errors[] = 'Profile photo must be a JPG, PNG or WEBP image.';
             } else {
-                $newTmp = $f['tmp_name'];
-                $newExt = $allowedPhotos[$mime];
+                $newTmp  = $f['tmp_name'];
+                $newExt  = $allowedPhotos[$mime];
                 $newMime = $mime;
             }
         }
     }
 
-    // -----------------------------------------------------------
-    // Save
-    // -----------------------------------------------------------
+// -----------------------------------------------------------
+// Save Function 
+// -----------------------------------------------------------
     if (!$errors) {
         $savedNewRel = null;
 
@@ -256,13 +248,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-            // Keep the session in sync if the email changed
+            // Keep the values login.php stored in the session up to date
+            $_SESSION['name']           = $form['name'];
+            $_SESSION['email']          = $form['email'];
             $_SESSION['customer_email'] = $form['email'];
-            $_SESSION['flash_success']  = 'Your profile has been updated.';
-            $_SESSION['csrf_token']     = bin2hex(random_bytes(32));
 
-            header('Location: profile.php');
-            exit;
+            $_SESSION['flash_success'] = 'Your profile has been updated.';
+            $_SESSION['csrf_token']    = bin2hex(random_bytes(32));
+
+            // Back to the profile page (inside the site layout)
+            if (!headers_sent()) {
+                header('Location: index.php?page=profile');
+                exit;
+            }
+            // Fallback if output has already started (add ob_start() to index.php to avoid this)
+            echo '<script>window.location.replace("index.php?page=profile");</script>';
+            return;
 
         } catch (Throwable $ex) {
             $conn->rollback();
@@ -275,254 +276,115 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Profile picture to display: FILE_PATH is relative to the project root
+// Profile picture to display (URL is relative to index.php in the project root)
 $hasPhoto = $oldPhotoRel !== '' && file_exists($projectRoot . '/' . $oldPhotoRel);
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Edit Profile</title>
-    <link rel="stylesheet" href="../assets/css/style.css">
-    <style>
-        .profile-page {
-            box-sizing: border-box;
-            width: 100%;
-            max-width: 1250px;
-            margin: 0 auto;
-            padding: 24px 20px 40px;
-            font-family: system-ui, "Segoe UI", Arial, sans-serif;
+<div class="profile-page">
+    <h1>Edit Profile</h1>
+
+    <?php if ($errors): ?>
+        <div class="form-errors" role="alert">
+            <ul>
+                <?php foreach ($errors as $msg): ?>
+                    <li><?= e($msg) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <form method="post" action="index.php?page=edit_profile" enctype="multipart/form-data" novalidate>
+        <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+
+        <div class="profile-layout">
+
+            <!-- Left: profile picture and photo controls -->
+            <section class="profile-left">
+                <img id="avatarImg" class="avatar"
+                     src="<?= $hasPhoto ? e($oldPhotoRel) : '' ?>"
+                     alt="Profile picture of <?= e($form['name']) ?>"
+                     <?= $hasPhoto ? '' : 'hidden' ?>>
+
+                <svg id="avatarDefault" class="avatar" viewBox="0 0 100 100" role="img"
+                     aria-label="Default profile picture" <?= $hasPhoto ? 'hidden' : '' ?>>
+                    <circle cx="50" cy="50" r="50" fill="#E0F2FE"/>
+                    <circle cx="50" cy="38" r="17" fill="#000000"/>
+                    <path d="M18 88c4-20 18-28 32-28s28 8 32 28a50 50 0 0 1-64 0z" fill="#000000"/>
+                </svg>
+
+                <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
+                <label for="photo" class="profile-btn profile-btn-outline">Choose Photo</label>
+                <p class="photo-hint">JPG, PNG or WEBP, up to 2 MB</p>
+
+                <?php if ($hasPhoto): ?>
+                    <label class="remove-photo">
+                        <input type="checkbox" name="remove_photo" value="1"> Remove current photo
+                    </label>
+                <?php endif; ?>
+            </section>
+
+            <!-- Right: editable details -->
+            <section class="profile-right">
+                <div class="field">
+                    <label for="name">Name <span class="req">*</span></label>
+                    <input type="text" id="name" name="name" maxlength="100" required
+                           autocomplete="name" value="<?= e($form['name']) ?>">
+                </div>
+
+                <div class="field">
+                    <label for="phone">Phone Number <span class="req">*</span></label>
+                    <input type="tel" id="phone" name="phone" maxlength="15" required
+                           autocomplete="tel" value="<?= e($form['phone']) ?>">
+                </div>
+
+                <div class="field">
+                    <label for="email">Email Address <span class="req">*</span></label>
+                    <input type="email" id="email" name="email" maxlength="50" required
+                           autocomplete="email" value="<?= e($form['email']) ?>">
+                </div>
+
+                <div class="field">
+                    <label for="gender">Gender</label>
+                    <select id="gender" name="gender">
+                        <option value="">Select gender</option>
+                        <option value="Male"   <?= $form['gender'] === 'Male'   ? 'selected' : '' ?>>Male</option>
+                        <option value="Female" <?= $form['gender'] === 'Female' ? 'selected' : '' ?>>Female</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="dob">Date of Birth</label>
+                    <input type="date" id="dob" name="dob" max="<?= date('Y-m-d') ?>"
+                           value="<?= e($form['dob']) ?>">
+                </div>
+
+                <div class="field">
+                    <label for="address">Address</label>
+                    <textarea id="address" name="address" maxlength="100"><?= e($form['address']) ?></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="profile-btn profile-btn-primary">Save Changes</button>
+                    <a href="index.php?page=profile" class="profile-btn profile-btn-outline">Cancel</a>
+                </div>
+            </section>
+
+        </div>
+    </form>
+</div>
+
+<script>
+    // Live preview of the chosen photo + 2 MB check before upload
+    document.getElementById('photo').addEventListener('change', function () {
+        var file = this.files[0];
+        if (!file) { return; }
+        if (file.size > 2 * 1024 * 1024) {
+            alert('Profile photo must not be larger than 2 MB.');
+            this.value = '';
+            return;
         }
-        .profile-page *, .profile-page *::before, .profile-page *::after {
-            box-sizing: border-box;
-        }
-        .profile-page h1 { margin: 0 0 28px; }
-
-        /* Left 4/10, right 6/10 */
-        .profile-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
-            gap: 48px;
-            align-items: start;
-        }
-        @media (max-width: 768px) {
-            .profile-layout { grid-template-columns: 1fr; gap: 28px; }
-        }
-
-        /* Error box */
-        .form-errors {
-            margin: 0 0 24px;
-            padding: 14px 18px;
-            background: #FEE2E2;
-            border: 1px solid #FCA5A5;
-            border-radius: 8px;
-            color: #991B1B;
-        }
-        .form-errors ul { margin: 0; padding-left: 20px; }
-
-        /* Left: picture + photo controls */
-        .profile-left {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 14px;
-        }
-        .avatar {
-            width: 180px;
-            height: 180px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 4px solid #000;
-            background: var(--light-blue, #E0F2FE);
-            margin-bottom: 10px;
-        }
-        .avatar[hidden] { display: none; }
-        .photo-hint { margin: 0; font-size: 0.85rem; text-align: center; }
-        .remove-photo { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
-        #photo { display: none; }
-
-        /* Buttons (self-contained, same as profile.php) */
-        .profile-btn {
-            display: block;
-            width: 100%;
-            max-width: 280px;
-            padding: 11px 16px;
-            text-align: center;
-            font-family: inherit;
-            font-size: 16px;
-            font-weight: 500;
-            text-decoration: none;
-            border: 2px solid var(--primary-color, #0284C7);
-            border-radius: 8px;
-            cursor: pointer;
-        }
-        .profile-btn-primary {
-            background-color: var(--primary-color, #0284C7);
-            color: #fff;
-        }
-        .profile-btn-primary:hover {
-            background-color: var(--dark-blue, #075985);
-            border-color: var(--dark-blue, #075985);
-        }
-        .profile-btn-outline {
-            background-color: transparent;
-            color: var(--primary-color, #0284C7);
-        }
-        .profile-btn-outline:hover {
-            background-color: var(--light-blue, #E0F2FE);
-            color: var(--dark-blue, #075985);
-        }
-
-        /* Right: form fields */
-        .field { margin-bottom: 18px; }
-        .field label {
-            display: block;
-            margin-bottom: 6px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--dark-blue, #075985);
-        }
-        .req { color: #B91C1C; }
-        .field input[type="text"],
-        .field input[type="tel"],
-        .field input[type="email"],
-        .field input[type="date"],
-        .field select,
-        .field textarea {
-            display: block;
-            width: 100%;
-            min-height: 44px;
-            padding: 11px 14px;
-            font-family: inherit;
-            font-size: 1rem;
-            background-color: var(--light-blue, #E0F2FE);
-            border: 1px solid #BAE6FD;
-            border-radius: 8px;
-            color: var(--text-color, #334155);
-        }
-        .field textarea { min-height: 90px; resize: vertical; }
-        .field input:focus,
-        .field select:focus,
-        .field textarea:focus {
-            outline: 2px solid var(--primary-color, #0284C7);
-            outline-offset: 1px;
-            background-color: #fff;
-        }
-
-        .form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-        .form-actions .profile-btn { width: auto; flex: 1 1 160px; max-width: 220px; }
-    </style>
-</head>
-<body>
-    <main class="profile-page">
-        <h1>Edit Profile</h1>
-
-        <?php if ($errors): ?>
-            <div class="form-errors" role="alert">
-                <ul>
-                    <?php foreach ($errors as $msg): ?>
-                        <li><?= e($msg) ?></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-        <?php endif; ?>
-
-        <form method="post" action="edit_profile.php" enctype="multipart/form-data" novalidate>
-            <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
-
-            <div class="profile-layout">
-
-                <!-- Left: profile picture and photo controls -->
-                <section class="profile-left">
-                    <img id="avatarImg" class="avatar"
-                         src="<?= $hasPhoto ? '../' . e($oldPhotoRel) : '' ?>"
-                         alt="Profile picture of <?= e($form['name']) ?>"
-                         <?= $hasPhoto ? '' : 'hidden' ?>>
-
-                    <svg id="avatarDefault" class="avatar" viewBox="0 0 100 100" role="img"
-                         aria-label="Default profile picture" <?= $hasPhoto ? 'hidden' : '' ?>>
-                        <circle cx="50" cy="50" r="50" fill="#E0F2FE"/>
-                        <circle cx="50" cy="38" r="17" fill="#000000"/>
-                        <path d="M18 88c4-20 18-28 32-28s28 8 32 28a50 50 0 0 1-64 0z" fill="#000000"/>
-                    </svg>
-
-                    <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
-                    <label for="photo" class="profile-btn profile-btn-outline">Choose Photo</label>
-                    <p class="photo-hint">JPG, PNG or WEBP, up to 2 MB</p>
-
-                    <?php if ($hasPhoto): ?>
-                        <label class="remove-photo">
-                            <input type="checkbox" name="remove_photo" value="1"> Remove current photo
-                        </label>
-                    <?php endif; ?>
-                </section>
-
-                <!-- Right: editable details -->
-                <section class="profile-right">
-                    <div class="field">
-                        <label for="name">Name <span class="req">*</span></label>
-                        <input type="text" id="name" name="name" maxlength="100" required
-                               autocomplete="name" value="<?= e($form['name']) ?>">
-                    </div>
-
-                    <div class="field">
-                        <label for="phone">Phone Number <span class="req">*</span></label>
-                        <input type="tel" id="phone" name="phone" maxlength="15" required
-                               autocomplete="tel" value="<?= e($form['phone']) ?>">
-                    </div>
-
-                    <div class="field">
-                        <label for="email">Email Address <span class="req">*</span></label>
-                        <input type="email" id="email" name="email" maxlength="50" required
-                               autocomplete="email" value="<?= e($form['email']) ?>">
-                    </div>
-
-                    <div class="field">
-                        <label for="gender">Gender</label>
-                        <select id="gender" name="gender">
-                            <option value="">Select gender</option>
-                            <option value="Male"   <?= $form['gender'] === 'Male'   ? 'selected' : '' ?>>Male</option>
-                            <option value="Female" <?= $form['gender'] === 'Female' ? 'selected' : '' ?>>Female</option>
-                        </select>
-                    </div>
-
-                    <div class="field">
-                        <label for="dob">Date of Birth</label>
-                        <input type="date" id="dob" name="dob" max="<?= date('Y-m-d') ?>"
-                               value="<?= e($form['dob']) ?>">
-                    </div>
-
-                    <div class="field">
-                        <label for="address">Address</label>
-                        <textarea id="address" name="address" maxlength="100"><?= e($form['address']) ?></textarea>
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="submit" class="profile-btn profile-btn-primary">Save Changes</button>
-                        <a href="profile.php" class="profile-btn profile-btn-outline">Cancel</a>
-                    </div>
-                </section>
-
-            </div>
-        </form>
-    </main>
-
-    <script>
-        // Live preview of the chosen photo + 2 MB check before upload
-        document.getElementById('photo').addEventListener('change', function () {
-            var file = this.files[0];
-            if (!file) { return; }
-            if (file.size > 2 * 1024 * 1024) {
-                alert('Profile photo must not be larger than 2 MB.');
-                this.value = '';
-                return;
-            }
-            var img = document.getElementById('avatarImg');
-            img.src = URL.createObjectURL(file);
-            img.hidden = false;
-            document.getElementById('avatarDefault').hidden = true;
-        });
-    </script>
-</body>
-</html>
+        var img = document.getElementById('avatarImg');
+        img.src = URL.createObjectURL(file);
+        img.hidden = false;
+        document.getElementById('avatarDefault').hidden = true;
+    });
+</script>

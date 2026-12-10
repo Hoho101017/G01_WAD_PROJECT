@@ -1,0 +1,151 @@
+/* Member profile + edit profile pages (loaded by index.php for these pages) */
+
+.profile-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1250px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+}
+.profile-page *, .profile-page *::before, .profile-page *::after {
+    box-sizing: border-box;
+}
+.profile-page h1 { margin: 0 0 28px; }
+
+/* Left : Right, 3 : 7 */
+.profile-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    gap: 48px;
+    align-items: start;
+}
+@media (max-width: 768px) {
+    .profile-layout { grid-template-columns: 1fr; gap: 28px; }
+}
+
+/* Messages */
+.profile-message {
+    margin: 0 0 24px;
+    padding: 12px 18px;
+    background: var(--light-blue, #E0F2FE);
+    border: 1px solid #BAE6FD;
+    border-radius: 8px;
+    color: var(--dark-blue, #075985);
+}
+.form-errors {
+    margin: 0 0 24px;
+    padding: 14px 18px;
+    background: #FEE2E2;
+    border: 1px solid #FCA5A5;
+    border-radius: 8px;
+    color: #991B1B;
+}
+.form-errors ul { margin: 0; padding-left: 20px; }
+
+/* Left: picture + buttons */
+.profile-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+.avatar {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid #000;
+    background: var(--light-blue, #E0F2FE);
+    margin-bottom: 10px;
+}
+.avatar[hidden] { display: none; }
+.photo-hint { margin: 0; font-size: 0.85rem; text-align: center; }
+.remove-photo { display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+#photo { display: none; }
+
+.profile-btn {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    padding: 11px 16px;
+    text-align: center;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+    border: 2px solid var(--primary-color, #0284C7);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.profile-btn-primary,
+.profile-btn-primary:hover,
+.profile-btn-primary:focus {
+    color: #fff;
+}
+.profile-btn-primary {
+    background-color: var(--primary-color, #0284C7);
+}
+.profile-btn-primary:hover {
+    background-color: var(--dark-blue, #075985);
+    border-color: var(--dark-blue, #075985);
+}
+.profile-btn-outline {
+    background-color: transparent;
+    color: var(--primary-color, #0284C7);
+}
+.profile-btn-outline:hover {
+    background-color: var(--light-blue, #E0F2FE);
+    color: var(--dark-blue, #075985);
+}
+
+/* Right: fields (view + edit) */
+.field { margin-bottom: 18px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--dark-blue, #075985);
+}
+.req { color: #B91C1C; }
+
+.field .value {
+    min-height: 44px;
+    padding: 11px 14px;
+    background-color: var(--light-blue, #E0F2FE);
+    border: 1px solid #BAE6FD;
+    border-radius: 8px;
+    color: var(--text-color, #334155);
+    word-break: break-word;
+}
+.field .value.address { min-height: 90px; white-space: pre-line; }
+
+.field input[type="text"],
+.field input[type="tel"],
+.field input[type="email"],
+.field input[type="date"],
+.field select,
+.field textarea {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 14px;
+    font-family: inherit;
+    font-size: 1rem;
+    background-color: var(--light-blue, #E0F2FE);
+    border: 1px solid #BAE6FD;
+    border-radius: 8px;
+    color: var(--text-color, #334155);
+}
+.field textarea { min-height: 90px; resize: vertical; }
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+    outline: 2px solid var(--primary-color, #0284C7);
+    outline-offset: 1px;
+    background-color: #fff;
+}
+
+.form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.form-actions .profile-btn { width: auto; flex: 1 1 160px; max-width: 220px; }
