@@ -3,6 +3,11 @@
 // index.php already provides the session, header, footer, Bootstrap and CSS
 
 // Database connection
+
+if (!defined('APP_ENTRY')) {
+    http_response_code(403);
+    exit('Direct access not allowed.');
+}
 require_once __DIR__ . '/../includes/db_connect.php';
 
 // Escape output to prevent XSS
