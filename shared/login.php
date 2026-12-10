@@ -191,10 +191,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php echo htmlspecialchars($passwordResetSuccess); ?>
                 </div>
             <?php endif; ?>
-            <label>Email*</label>
+            <label>Email *</label>
             <input type="email" name="email" id="email"  placeholder="example@gmail.com" required>
 
-            <label>Password*</label>
+            <label>Password *</label>
             <input type="password" name="password" id="password" placeholder="Enter your password" required>
             <p>
                 <a href="/G01_WAD_PROJECT/index.php?page=password_reset">Forgot password?</a>
