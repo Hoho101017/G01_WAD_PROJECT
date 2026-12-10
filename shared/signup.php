@@ -517,15 +517,16 @@ $otpAvailable = (
                         OTP
 
                     </button>
-
+                    
                 </div>
-
+                
+              
                 <small id="otpMessage"
                        class="form-text"
                        role="status">
 
                 </small>
-
+                  <small id="emailError" class="validation-error"></small>
             </div>
 
 

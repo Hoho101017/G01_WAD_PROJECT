@@ -1,10 +1,9 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
-    // ========================================
+  
     // 1. GET HTML ELEMENTS
-    // ========================================
-
+   
     const signupForm = document.getElementById("signupForm");
 
     const fullNameInput = document.getElementById("full_name");
@@ -47,10 +46,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // ========================================
+    
     // 2. OTP STATE
-    // ========================================
-
+  
     let otpSentTo = (
         otpInput.dataset.otpEmail || ""
     ).trim().toLowerCase();
@@ -68,10 +66,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    // ========================================
+   
     // 3. FULL NAME VALIDATION
-    // ========================================
-
+   
     function validateFullName() {
 
     const value = fullNameInput.value.trim();
@@ -94,9 +91,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 }
 
-    // ========================================
     // 4. PHONE NUMBER VALIDATION
-    // ========================================
+ 
 
 function validatePhone() {
 
@@ -121,40 +117,31 @@ function validatePhone() {
 
     }
 }
-    // ========================================
+ 
     // 5. EMAIL VALIDATION
-    // ========================================
-
- function validateEmail() {
+    
+function validateEmail() {
 
     const email = emailInput.value.trim();
-
-    emailInput.setCustomValidity("");
+    const emailError = document.getElementById("emailError");
 
     if (email === "") {
-        const message = "Please enter your email address.";
-        emailInput.setCustomValidity(message);
-        showError(emailInput, message);
+        emailError.textContent = "Please enter your email address.";
 
     } else if (email.length > 50) {
-        const message = "Email must not exceed 50 characters.";
-        emailInput.setCustomValidity(message);
-        showError(emailInput, message);
+        emailError.textContent = "Email must not exceed 50 characters.";
 
     } else if (emailInput.validity.typeMismatch) {
-        const message = "Please enter a valid email address (e.g. example@gmail.com).";
-        emailInput.setCustomValidity(message);
-        showError(emailInput, message);
+        emailError.textContent = "Please enter a valid email address.";
 
     } else {
-        clearError(emailInput);
+        emailError.textContent = "";
     }
 }
 
-
-    // ========================================
+   
     // 6. ADDRESS VALIDATION
-    // ========================================
+    
 
     function validateAddress() {
 
@@ -181,10 +168,9 @@ function validatePhone() {
     }
 }
 
-    // ========================================
+    
     // 7. PASSWORD VALIDATION
-    // ========================================
-
+    
    function validatePassword() {
 
     const password = passwordInput.value;
@@ -220,10 +206,7 @@ function validatePhone() {
     }
 }
 
-
 function showError(input, message) {
-
-    input.classList.add("is-invalid");
 
     let errorMessage = input.parentElement.querySelector(
         ".validation-error"
@@ -240,6 +223,17 @@ function showError(input, message) {
 
 function clearError(input) {
 
+    const errorMessage = input.parentElement.querySelector(
+        ".validation-error"
+    );
+
+    if (errorMessage) {
+        errorMessage.remove();
+    }
+}
+
+function clearError(input) {
+
     input.classList.remove("is-invalid");
 
     const errorMessage = input.parentElement.querySelector(
@@ -251,10 +245,9 @@ function clearError(input) {
     }
 }
 
-            // ========================================
+       
         // LIVE INPUT & BLUR VALIDATION
-        // ========================================
-
+     
         // FULL NAME
         fullNameInput.addEventListener("input", validateFullName);
         fullNameInput.addEventListener("blur", validateFullName);
@@ -276,9 +269,9 @@ function clearError(input) {
         // CONFIRM PASSWORD
         confirmPasswordInput.addEventListener("input", validatePassword);
         confirmPasswordInput.addEventListener("blur", validatePassword);
-    // ========================================
+ 
     // 8. OTP FORMAT VALIDATION
-    // ========================================
+ 
 
     function validateOTP() {
 
@@ -296,58 +289,8 @@ function clearError(input) {
             otpInput.setCustomValidity("");
         }
     }
-// ========================================
-// LIVE INPUT & FOCUS LOCK VALIDATION
-// ========================================
-
-// Function to prevent leaving an invalid input
-function lockFieldUntilValid(input, validateFunction) {
-
-    // Validate while typing
-    input.addEventListener("input", function () {
-        validateFunction();
-    });
-
-    // Validate when leaving the input
-    input.addEventListener("blur", function () {
-
-        validateFunction();
-
-        // If input is invalid, force focus back
-        if (!input.checkValidity()) {
-
-            setTimeout(function () {
-
-                input.focus();
-
-                input.reportValidity();
-
-            }, 0);
-
-        }
-
-    });
-
-}
 
 
-// ========================================
-// APPLY TO ALL INPUTS
-// ========================================
-
-lockFieldUntilValid(fullNameInput, validateFullName);
-
-lockFieldUntilValid(phoneInput, validatePhone);
-
-lockFieldUntilValid(emailInput, validateEmail);
-
-lockFieldUntilValid(addressInput, validateAddress);
-
-lockFieldUntilValid(passwordInput, validatePassword);
-
-lockFieldUntilValid(confirmPasswordInput, validatePassword);
-
-lockFieldUntilValid(otpInput, validateOTP);
 
 // OTP
 otpInput.addEventListener("input", validateOTP);
@@ -358,9 +301,9 @@ otpInput.addEventListener("blur", function () {
 });
 
 
-    // ========================================
+   
     // 10. SEND EMAIL OTP
-    // ========================================
+  
 
     sendOtpBtn.addEventListener("click", async function () {
 
@@ -452,10 +395,9 @@ const result = JSON.parse(responseText);
     });
 
 
-    // ========================================
+   
     // 11. VERIFY OTP
-    // ========================================
-
+   
     verifyOtpBtn.addEventListener("click", async function () {
 
         const email = emailInput.value.trim().toLowerCase();
@@ -494,7 +436,7 @@ const result = JSON.parse(responseText);
             formData.append("csrf_token", csrfInput.value);
 
             const response = await fetch(
-                "/G01_WAD_PROJECT/sign_up_otp/verify_otp.php",
+                "/G01_WAD_PROJECT/shared/verify_otp.php",
                 {
                     method: "POST",
                     body: formData
@@ -544,9 +486,9 @@ const result = JSON.parse(responseText);
     });
 
 
-    // ========================================
+    
     // 12. EMAIL CHANGE DETECTION
-    // ========================================
+    
 
     emailInput.addEventListener("input", function () {
 
@@ -583,9 +525,9 @@ const result = JSON.parse(responseText);
     });
 
 
-    // ========================================
+  
     // 13. FINAL FORM SUBMISSION
-    // ========================================
+    
 
     signupForm.addEventListener("submit", function (event) {
 

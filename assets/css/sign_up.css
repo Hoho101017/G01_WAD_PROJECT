@@ -95,9 +95,9 @@
 
 /* Error message */
 .validation-error {
+    display: block;
     color: #dc3545;
     font-size: 12px;
-    display: block;
     margin-top: 5px;
 }
 /* Mobile Responsive */
