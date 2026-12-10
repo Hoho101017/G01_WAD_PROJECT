@@ -7,6 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+ob_start();
 
 // IDENTIFY CURRENT USER
 $loggedIn = isset($_SESSION['admin_id']) || isset($_SESSION['user_id']);
@@ -79,13 +80,13 @@ $pages = [
         'title' => 'My Profile'
     ],
 
-    'edit profile' => [
+    'edit_profile' => [
         'file' => 'member/edit_profile.php',
         'role' => 'member',
         'title' => 'Edit Profile'
     ],
 
-    'change password' => [
+    'change_password' => [
         'file' => 'member/change_password.php',
         'role' => 'member',
         'title' => 'Change Password'
@@ -260,6 +261,11 @@ if ($userRole === 'admin') {
         <link rel="stylesheet"
             href="/G01_WAD_PROJECT/assets/css/login.css?v=2">
 
+    <?php endif; ?>
+
+    <!-- Profile Page CSS -->
+     <?php if (in_array($page, ['profile', 'edit_profile'], true)): ?>
+        <link rel="stylesheet" href="assets/css/profile.css?v=1">
     <?php endif; ?>
 
 </head>
