@@ -98,30 +98,29 @@ document.addEventListener("DOMContentLoaded", function () {
     // 4. PHONE NUMBER VALIDATION
     // ========================================
 
-   function validatePhone() {
+function validatePhone() {
 
     const phone = phoneInput.value.trim();
 
-    const phonePattern = /^[0-9+\-\s()]{8,15}$/;
-
-    phoneInput.setCustomValidity("");
+    const phonePattern = /^01[0-9]{8,9}$/;
 
     if (phone === "") {
-        const message = "Please enter your phone number.";
-        phoneInput.setCustomValidity(message);
-        showError(phoneInput, message);
+
+        showError(phoneInput, "Please enter your phone number.");
 
     } else if (!phonePattern.test(phone)) {
-        const message = "Please enter a valid phone number (8–15 digits).";
-        phoneInput.setCustomValidity(message);
-        showError(phoneInput, message);
+
+        showError(
+            phoneInput,
+            "Please enter a valid Malaysian phone number (e.g. 0123456789)."
+        );
 
     } else {
+
         clearError(phoneInput);
+
     }
 }
-
-
     // ========================================
     // 5. EMAIL VALIDATION
     // ========================================
@@ -387,14 +386,20 @@ otpInput.addEventListener("blur", function () {
             formData.append("csrf_token", csrfInput.value);
 
             const response = await fetch(
-                "/G01_WAD_PROJECT/shared/send_otp.php",
+                "/G01_WAD_PROJECT/sign_up_otp/send_otp.php",
                 {
                     method: "POST",
                     body: formData
                 }
             );
 
-            const result = await response.json();
+          const responseText = await response.text();
+
+console.log("HTTP Status:", response.status);
+console.log("Response URL:", response.url);
+console.log("Server Response:", responseText);
+
+const result = JSON.parse(responseText);
 
             if (!response.ok || !result.success) {
                 throw new Error(
@@ -489,7 +494,7 @@ otpInput.addEventListener("blur", function () {
             formData.append("csrf_token", csrfInput.value);
 
             const response = await fetch(
-                "/G01_WAD_PROJECT/shared/verify_otp.php",
+                "/G01_WAD_PROJECT/sign_up_otp/verify_otp.php",
                 {
                     method: "POST",
                     body: formData

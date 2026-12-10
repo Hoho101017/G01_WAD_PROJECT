@@ -333,7 +333,7 @@ if ($userRole === 'admin') {
        <!--JS for Signup Page-->
             <?php if ($page === 'signup'): ?>
 
-            <script src="/G01_WAD_PROJECT/assets/js/sign_up.js?v=1" defer></script>
+            <script src="/G01_WAD_PROJECT/assets/js/sign_up.js?v=2" defer></script>
 
         <?php endif; ?>
 

@@ -84,13 +84,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     }
 
-    // Validate Phone Number
-    elseif (
-        strlen($phone) > 15 ||
-        !preg_match('/^[0-9+\-\s()]{8,15}$/', $phone)
-    ) {
+    // Validate Malaysian Phone Number
+    elseif (!preg_match('/^01[0-9]{8,9}$/', $phone)) {
 
-        $errorMessage = "Please enter a valid phone number.";
+        $errorMessage = "Please enter a valid Malaysian phone number (e.g. 0123456789).";
 
     }
 
@@ -337,6 +334,7 @@ elseif ($dob !== '') {
             }
         }
     }
+
 }
 
 
@@ -438,8 +436,8 @@ $otpAvailable = (
                        class="form-control"
                        id="phone"
                        name="phone"
-                       placeholder="e.g. 012-3456789"
-                       maxlength="15"
+                       placeholder="e.g. 0123456789"
+                       maxlength="11"
                        value="<?php echo htmlspecialchars($formData['phone']); ?>"
                        required>
 

@@ -234,7 +234,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                name="customer_phone"
                class="form-control"
                value="<?php echo htmlspecialchars($_POST['customer_phone'] ?? $member['CUSTOMER_PHONE'] ?? ''); ?>"
-               placeholder="e.g. 012-3456789"
+               placeholder="e.g. 0123456789"
                required>
     </div>
 
