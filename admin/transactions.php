@@ -1,0 +1,320 @@
+<?php
+// UI-14: Transaction Management
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (empty($_SESSION['admin_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
+    http_response_code(403);
+    exit('Access denied.');
+}
+
+require_once __DIR__ . '/../includes/db_connect.php';
+
+// Read and validate the selected period and date.
+$period = $_GET['period'] ?? 'day';
+$selectedDate = $_GET['date'] ?? date('Y-m-d');
+
+if (!in_array($period, ['day', 'week', 'month'], true)) {
+    $period = 'day';
+}
+
+$dateObject = DateTime::createFromFormat('!Y-m-d', $selectedDate);
+$dateErrors = DateTime::getLastErrors();
+
+if (
+    !$dateObject
+    || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))
+    || $dateObject->format('Y-m-d') !== $selectedDate
+) {
+    $dateObject = new DateTime('today');
+    $selectedDate = $dateObject->format('Y-m-d');
+}
+
+// Calculate the date range for the selected period.
+if ($period === 'week') {
+    $startDate = (clone $dateObject)->modify('monday this week')->format('Y-m-d');
+    $endDate = (clone $dateObject)->modify('sunday this week')->format('Y-m-d');
+
+    $startTs = strtotime($startDate);
+    $endTs = strtotime($endDate);
+    if (date('Y', $startTs) === date('Y', $endTs)) {
+        $periodLabel = date('d M', $startTs) . ' – ' . date('d M Y', $endTs);
+    } else {
+        $periodLabel = date('d M Y', $startTs) . ' – ' . date('d M Y', $endTs);
+    }
+} elseif ($period === 'month') {
+    $startDate = (clone $dateObject)->modify('first day of this month')->format('Y-m-d');
+    $endDate = (clone $dateObject)->modify('last day of this month')->format('Y-m-d');
+    $periodLabel = $dateObject->format('F Y');
+} else {
+    $startDate = $selectedDate;
+    $endDate = $selectedDate;
+    $periodLabel = date('d M Y', strtotime($selectedDate));
+}
+
+// Get the transaction count and total amount for the selected period.
+$summaryStmt = $conn->prepare(
+    'SELECT COUNT(*) AS total_transactions,
+            COALESCE(SUM(PAYMENT_AMOUNT), 0) AS total_amount
+     FROM payment
+     WHERE PAYMENT_DATETIME >= ? AND PAYMENT_DATETIME < DATE_ADD(?, INTERVAL 1 DAY)'
+);
+$summaryStmt->bind_param('ss', $startDate, $endDate);
+$summaryStmt->execute();
+$summary = $summaryStmt->get_result()->fetch_assoc();
+$summaryStmt->close();
+
+$totalTransactions = (int) ($summary['total_transactions'] ?? 0);
+$totalAmount = (float) ($summary['total_amount'] ?? 0);
+
+// Retrieve transaction details from the payment, booking, member and service tables.
+$transactionStmt = $conn->prepare(
+    'SELECT p.PAYMENT_ID, p.PAYMENT_AMOUNT, p.PAYMENT_METHOD, p.PAYMENT_DATETIME,
+            m.CUSTOMER_NAME, cs.SERVICE_TYPE
+     FROM payment AS p
+     LEFT JOIN booking AS b ON p.BOOKING_ID = b.BOOKING_ID
+     LEFT JOIN registered_member AS m ON b.CUSTOMER_ID = m.CUSTOMER_ID
+     LEFT JOIN cleaning_service AS cs ON b.SERVICE_ID = cs.SERVICE_ID
+     WHERE p.PAYMENT_DATETIME >= ? AND p.PAYMENT_DATETIME < DATE_ADD(?, INTERVAL 1 DAY)
+     ORDER BY p.PAYMENT_DATETIME DESC, p.PAYMENT_ID DESC'
+);
+$transactionStmt->bind_param('ss', $startDate, $endDate);
+$transactionStmt->execute();
+$transactions = $transactionStmt->get_result();
+
+$serviceNames = [
+    'R' => 'Regular Cleaning',
+    'D' => 'Deep Cleaning',
+    'M' => 'Move-in/Move-out Cleaning',
+    'C' => 'Customized Cleaning'
+];
+
+$periodOptions = [
+    'day'   => 'Day',
+    'week'  => 'Weekly',
+    'month' => 'Monthly',
+];
+
+$reportUrl = 'index.php?' . http_build_query([
+    'page'      => 'reports',
+    'period'    => $period,
+    'from_date' => $startDate,
+    'to_date'   => $endDate,
+]);
+?>
+
+<style>
+    .ui14-wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 16px 36px;
+    }
+    .ui14-header {
+        text-align: center;
+        margin-bottom: 24px;
+    }
+    .ui14-header h2 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .ui14-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 24px;
+    }
+    .ui14-period-group {
+        display: inline-flex;
+        gap: 6px;
+    }
+    .ui14-period-btn {
+        border: 1px solid #6c757d;
+        background: #ffffff;
+        color: #212529;
+        padding: 6px 14px;
+        border-radius: 4px;
+        font-weight: 500;
+        cursor: pointer;
+    }
+    .ui14-period-btn.is-active {
+        background: #d3d6da;
+        font-weight: 700;
+        text-decoration: underline;
+    }
+    .ui14-date-input {
+        width: auto;
+        min-width: 165px;
+    }
+    .ui14-summary-card {
+        border: 1px solid #6c757d;
+        border-radius: 4px;
+        padding: 12px 16px;
+        background: #ffffff;
+        height: 100%;
+    }
+    .ui14-summary-label {
+        font-size: 0.875rem;
+        color: #495057;
+        margin-bottom: 4px;
+    }
+    .ui14-summary-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #111111;
+        margin: 0;
+    }
+    .ui14-table {
+        border-color: #6c757d;
+    }
+    .ui14-table thead th {
+        background-color: #d3d6da;
+        color: #111111;
+        font-weight: 600;
+        text-align: center;
+        vertical-align: middle;
+        border-color: #6c757d;
+        padding: 10px 8px;
+    }
+    .ui14-table tbody td {
+        text-align: center;
+        vertical-align: middle;
+        border-color: #6c757d;
+        padding: 10px 8px;
+    }
+    .ui14-pager {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        margin-top: 16px;
+    }
+    .ui14-pager .page-btn {
+        border: 1px solid #6c757d;
+        background: #ffffff;
+        color: #212529;
+        padding: 4px 12px;
+        border-radius: 4px;
+        font-size: 0.875rem;
+    }
+    .ui14-pager .page-btn.is-current {
+        background: #d3d6da;
+        font-weight: 700;
+    }
+</style>
+
+<div class="ui14-wrap">
+    <div class="ui14-header">
+        <h2>Transaction Management</h2>
+        <p class="text-muted mb-0">View transaction summary by period</p>
+    </div>
+
+    <!-- Period filters -->
+    <form method="GET" action="index.php" class="ui14-toolbar">
+        <input type="hidden" name="page" value="transactions">
+        <input type="hidden" name="period" id="ui14-period-value" value="<?= htmlspecialchars($period) ?>">
+
+        <div class="ui14-period-group" role="group" aria-label="Period filter">
+            <?php foreach ($periodOptions as $periodKey => $periodText): ?>
+                <button
+                    type="submit"
+                    class="ui14-period-btn <?= $period === $periodKey ? 'is-active' : '' ?>"
+                    onclick="document.getElementById('ui14-period-value').value='<?= $periodKey ?>';"
+                ><?= htmlspecialchars($periodText) ?></button>
+            <?php endforeach; ?>
+        </div>
+
+        <input
+            class="form-control ui14-date-input"
+            type="date"
+            id="date"
+            name="date"
+            aria-label="Select Date"
+            value="<?= htmlspecialchars($selectedDate) ?>"
+            required
+        >
+
+        <button type="submit" class="btn btn-secondary">Apply Filter</button>
+
+        <a href="<?= htmlspecialchars($reportUrl) ?>" class="btn btn-secondary">Generate Report</a>
+    </form>
+
+    <!-- Summary cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="ui14-summary-card">
+                <div class="ui14-summary-label">Total Transaction</div>
+                <p class="ui14-summary-value"><?= number_format($totalTransactions) ?></p>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="ui14-summary-card">
+                <div class="ui14-summary-label">Total Amount (RM)</div>
+                <p class="ui14-summary-value">RM<?= number_format($totalAmount, 2) ?></p>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="ui14-summary-card">
+                <div class="ui14-summary-label">Period</div>
+                <p class="ui14-summary-value"><?= htmlspecialchars($periodLabel) ?></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction records -->
+    <div class="table-responsive">
+        <table class="table table-bordered ui14-table mb-0">
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>Member</th>
+                    <th>Service</th>
+                    <th>Date &amp; Time</th>
+                    <th>Method</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($transactions->num_rows > 0): ?>
+                    <?php while ($row = $transactions->fetch_assoc()): ?>
+                        <tr>
+                            <td><?= htmlspecialchars((string) $row['PAYMENT_ID']) ?></td>
+                            <td><?= htmlspecialchars($row['CUSTOMER_NAME'] ?? 'Member information unavailable') ?></td>
+                            <td><?= htmlspecialchars($serviceNames[$row['SERVICE_TYPE'] ?? ''] ?? 'Service information unavailable') ?></td>
+                            <td>
+                                <?php if ($row['PAYMENT_DATETIME']): ?>
+                                    <?= htmlspecialchars(date('d M,', strtotime($row['PAYMENT_DATETIME']))) ?><br>
+                                    <?= htmlspecialchars(date('g:i A', strtotime($row['PAYMENT_DATETIME']))) ?>
+                                <?php else: ?>
+                                    -
+                                <?php endif; ?>
+                            </td>
+                            <td><?= htmlspecialchars($row['PAYMENT_METHOD'] ?? '-') ?></td>
+                            <td>RM<?= number_format((float) $row['PAYMENT_AMOUNT'], 2) ?></td>
+                        </tr>
+                    <?php endwhile; ?>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="6" class="text-muted py-4">
+                            No transactions found for the selected period.
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="ui14-pager" aria-label="Pagination">
+        <button type="button" class="page-btn" disabled>Previous</button>
+        <button type="button" class="page-btn is-current" aria-current="page">1</button>
+        <button type="button" class="page-btn" disabled>Next</button>
+    </div>
+</div>
+
+<?php
+$transactionStmt->close();
+?>
