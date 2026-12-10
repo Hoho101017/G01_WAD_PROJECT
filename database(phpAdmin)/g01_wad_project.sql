@@ -181,7 +181,7 @@ INSERT INTO `move_in_out_cleaning` (`SERVICE_ID`, `WORKER_NUMBER`) VALUES
 CREATE TABLE `password_otp` (
   `CUSTOMER_ID` varchar(20) NOT NULL,
   `OTP_HASH` varchar(255) NOT NULL,
-  `EXPIRED_AT` datetime NOT NULL,
+  `EXPIRES_AT` datetime NOT NULL,
   `ATTEMPTS` tinyint(3) NOT NULL DEFAULT 0,
   `LAST_SENT_AT` datetime NOT NULL,
   `WINDOW_START` datetime NOT NULL,
