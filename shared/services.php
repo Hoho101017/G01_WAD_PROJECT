@@ -61,7 +61,7 @@ if ($result) {
                 break;
 
             default:
-                $serviceName = 'Housekeeping Service';
+                $serviceName = $row['SERVICE_TYPE'] ?: 'Housekeeping Service';
                 $additionalDetail = '';
                 $detailLabel = 'Additional Information';
                 break;

@@ -334,7 +334,7 @@ if ($userRole === 'admin') {
     <!--Load chart script for admin dashboard-->
     <?php if ($page === 'dashboard'): ?>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.1/chart.min.js"></script>
-        <script src="assets/js/bookings-by-service-chart.js"></script>
+        <script src="assets/js/bookings-by-service-chart.js?v=2"></script>
         <script src="assets/js/bookings-week-chart.js"></script>
     <?php endif; ?>
 

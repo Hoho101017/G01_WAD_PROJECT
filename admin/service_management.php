@@ -1,5 +1,6 @@
 <?php
 
+// Initialize the admin session before checking access and processing form tokens.
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -12,11 +13,21 @@ if (empty($_SESSION['admin_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
 require_once __DIR__ . '/../includes/db_connect.php';
 
 if (empty($_SESSION['service_management_csrf'])) {
+    // Reuse this token across the add, update, and delete forms.
     $_SESSION['service_management_csrf'] = bin2hex(random_bytes(32));
 }
 
+$serviceTypeTableName = static function ($serviceType) {
+    $normalizedType = strtolower($serviceType);
+    $slug = trim(preg_replace('/[^a-z0-9]+/', '_', $normalizedType), '_');
+
+    return 'custom_service_' . substr($slug, 0, 30) . '_'
+        . substr(hash('sha256', $normalizedType), 0, 10);
+};
+
 ?>
 
+<!-- Page heading -->
 <div class="center-justification">
     <h2 class="fw-bold">Service Management</h2>
     <p class="text-muted">
@@ -29,6 +40,7 @@ if (empty($_SESSION['service_management_csrf'])) {
 $message = '';
 $messageType = 'danger';
 
+// Add a new service type, its detail table, and the service records.
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
     && ($_POST['action'] ?? '') === 'add_service'
 ) {
@@ -36,103 +48,308 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
         $_POST['service_id'] ?? null,
         FILTER_VALIDATE_INT
     );
-    $serviceType = (string)($_POST['service_type'] ?? '');
+    $serviceType = trim((string)($_POST['service_type'] ?? ''));
     $priceInput = trim((string)($_POST['service_price'] ?? ''));
     $description = trim((string)($_POST['service_description'] ?? ''));
-    $specialRequest = trim((string)($_POST['special_request'] ?? ''));
-    $intensityLevel = (string)($_POST['intensity_level'] ?? '');
-    $workerNumber = filter_var(
-        $_POST['worker_number'] ?? null,
-        FILTER_VALIDATE_INT
-    );
+    $columnName = trim((string)($_POST['extra_column_name'] ?? ''));
+    $columnType = (string)($_POST['extra_column_type'] ?? '');
+    $extraValue = trim((string)($_POST['extra_value'] ?? ''));
     $submittedToken = (string)($_POST['csrf_token'] ?? '');
     $servicePrice = filter_var($priceInput, FILTER_VALIDATE_FLOAT);
+    $allowedColumnTypes = [
+        'TEXT' => 'TEXT',
+        'VARCHAR(255)' => 'VARCHAR(255)',
+        'INT' => 'INT',
+        'DECIMAL(10,2)' => 'DECIMAL(10,2)'
+    ];
 
     if (!hash_equals($_SESSION['service_management_csrf'], $submittedToken)) {
         $message = 'The request could not be verified. Please try again.';
-    } elseif ($serviceId === false || $serviceId < 1) {
-        $message = 'Enter a valid service ID.';
-    } elseif (!in_array($serviceType, ['R', 'D', 'M'], true)) {
-        $message = 'Select a valid service type.';
+    } elseif ($serviceId === false || $serviceId < 1 || $serviceId > 2147483647) {
+        $message = 'Enter a service ID between 1 and 2147483647.';
+    } elseif (!preg_match('/^[A-Za-z][A-Za-z0-9 &-]{1,49}$/', $serviceType)) {
+        $message = 'Enter a service type using letters, numbers, spaces, & or hyphens.';
+    } elseif (in_array(strtoupper($serviceType), ['R', 'D', 'M'], true)) {
+        $message = 'Enter a new service type name, not an existing type code.';
+    } elseif (
+        !preg_match('/^[A-Za-z][A-Za-z0-9_]{0,62}$/', $columnName)
+        || strcasecmp($columnName, 'SERVICE_ID') === 0
+    ) {
+        $message = 'Enter a valid extra column name, such as WINDOW_COUNT.';
+    } elseif (!isset($allowedColumnTypes[$columnType])) {
+        $message = 'Select a supported data type for the extra column.';
     } elseif (
         $priceInput === ''
         || $servicePrice === false
         || !is_finite((float)$servicePrice)
         || (float)$servicePrice <= 0
+        || (float)$servicePrice > 3.402823466e38
     ) {
         $message = 'Enter a valid price greater than zero.';
     } elseif ($description === '') {
         $message = 'Enter a service description.';
+    } elseif (strlen($description) > 65535) {
+        $message = 'The service description is too long.';
+    } elseif ($extraValue === '') {
+        $message = 'Enter a value for the extra column.';
+    } elseif ($columnType === 'TEXT' && strlen($extraValue) > 65535) {
+        $message = 'The extra value is too long for a TEXT column.';
     } elseif (
-        $serviceType === 'D'
-        && !in_array($intensityLevel, ['Standard', 'Heavy'], true)
+        $columnType === 'VARCHAR(255)'
+        && (function_exists('mb_strlen') ? mb_strlen($extraValue, 'UTF-8') : strlen($extraValue)) > 255
     ) {
-        $message = 'Select an intensity level for deep cleaning.';
+        $message = 'The extra value must be 255 characters or fewer.';
     } elseif (
-        $serviceType === 'M'
-        && ($workerNumber === false || $workerNumber < 1 || $workerNumber > 99)
+        $columnType === 'INT'
+        && (
+            filter_var($extraValue, FILTER_VALIDATE_INT) === false
+            || (float)$extraValue < -2147483648
+            || (float)$extraValue > 2147483647
+        )
     ) {
-        $message = 'Enter a worker number between 1 and 99.';
+        $message = 'Enter a valid whole number for the extra value.';
+    } elseif (
+        $columnType === 'DECIMAL(10,2)'
+        && !preg_match('/^-?\d{1,8}(?:\.\d{1,2})?$/', $extraValue)
+    ) {
+        $message = 'Enter a valid decimal with up to 8 whole and 2 decimal places.';
     } else {
         $servicePrice = (float)$servicePrice;
+        $columnType = $allowedColumnTypes[$columnType];
+        $tableName = $serviceTypeTableName($serviceType);
+        $transactionStarted = false;
+        $enumAltered = false;
+        $tableCreated = false;
+        $enumValues = [];
 
         try {
-            $conn->begin_transaction();
-
-            $insertService = $conn->prepare(
-                'INSERT INTO cleaning_service
-                    (SERVICE_ID, SERVICE_PRICE, SERVICE_TYPE, SERVICE_DESCRIPTION)
-                 VALUES (?, ?, ?, ?)'
+            $existingService = $conn->prepare(
+                'SELECT SERVICE_ID FROM cleaning_service WHERE SERVICE_ID = ?'
             );
-            $insertService->bind_param(
-                'idss',
-                $serviceId,
-                $servicePrice,
-                $serviceType,
-                $description
-            );
-            $insertService->execute();
-            $insertService->close();
+            $existingService->bind_param('i', $serviceId);
+            $existingService->execute();
+            $existingService->store_result();
+            $serviceIdExists = $existingService->num_rows > 0;
+            $existingService->close();
 
-            if ($serviceType === 'R') {
-                $insertDetails = $conn->prepare(
-                    'INSERT INTO regular_cleaning (SERVICE_ID, SPECIAL_REQUEST)
-                     VALUES (?, ?)'
-                );
-                $insertDetails->bind_param('is', $serviceId, $specialRequest);
-            } elseif ($serviceType === 'D') {
-                $insertDetails = $conn->prepare(
-                    'INSERT INTO deep_cleaning (SERVICE_ID, INTENSITY_LEVEL)
-                     VALUES (?, ?)'
-                );
-                $insertDetails->bind_param('is', $serviceId, $intensityLevel);
-            } else {
-                $insertDetails = $conn->prepare(
-                    'INSERT INTO move_in_out_cleaning (SERVICE_ID, WORKER_NUMBER)
-                     VALUES (?, ?)'
-                );
-                $insertDetails->bind_param('ii', $serviceId, $workerNumber);
-            }
-
-            $insertDetails->execute();
-            $insertDetails->close();
-            $conn->commit();
-
-            $message = 'Service added successfully.';
-            $messageType = 'success';
-        } catch (mysqli_sql_exception $exception) {
-            $conn->rollback();
-
-            if ((int)$exception->getCode() === 1062) {
+            if ($serviceIdExists) {
                 $message = 'That service ID is already in use.';
             } else {
-                error_log('Service creation failed: ' . $exception->getMessage());
-                $message = 'The service could not be added. Please try again.';
+                $enumResult = $conn->query(
+                    "SHOW COLUMNS FROM cleaning_service LIKE 'SERVICE_TYPE'"
+                );
+                $enumColumn = $enumResult->fetch_assoc();
+                $enumResult->free();
+                if (
+                    !$enumColumn
+                    || preg_match_all("/'([^']*)'/", $enumColumn['Type'], $enumMatches) === false
+                ) {
+                    throw new RuntimeException('Unable to read SERVICE_TYPE enum values.');
+                }
+
+                $enumValues = $enumMatches[1];
+                $typeAlreadyInEnum = false;
+                foreach ($enumValues as $enumValue) {
+                    if (strcasecmp($enumValue, $serviceType) === 0) {
+                        $serviceType = $enumValue;
+                        $typeAlreadyInEnum = true;
+                        break;
+                    }
+                }
+
+                $tableCheck = $conn->prepare(
+                    'SELECT TABLE_NAME
+                     FROM INFORMATION_SCHEMA.TABLES
+                     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?'
+                );
+                $tableCheck->bind_param('s', $tableName);
+                $tableCheck->execute();
+                $tableCheck->store_result();
+                $tableExists = $tableCheck->num_rows > 0;
+                $tableCheck->close();
+
+                $tableMatches = false;
+                if ($tableExists) {
+                    $columnCheck = $conn->prepare(
+                        'SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH,
+                                NUMERIC_PRECISION, NUMERIC_SCALE
+                         FROM INFORMATION_SCHEMA.COLUMNS
+                         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
+                         ORDER BY ORDINAL_POSITION'
+                    );
+                    $columnCheck->bind_param('s', $tableName);
+                    $columnCheck->execute();
+                    $existingColumnName = null;
+                    $existingDataType = null;
+                    $existingCharacterLength = null;
+                    $existingPrecision = null;
+                    $existingScale = null;
+                    $columnCheck->bind_result(
+                        $existingColumnName,
+                        $existingDataType,
+                        $existingCharacterLength,
+                        $existingPrecision,
+                        $existingScale
+                    );
+                    $existingColumns = [];
+
+                    while ($columnCheck->fetch()) {
+                        $existingColumns[] = [
+                            'name' => $existingColumnName,
+                            'data_type' => strtolower($existingDataType),
+                            'character_length' => $existingCharacterLength,
+                            'precision' => $existingPrecision,
+                            'scale' => $existingScale
+                        ];
+                    }
+
+                    $columnCheck->close();
+
+                    $hasServiceIdColumn = false;
+                    $hasMatchingDetailColumn = false;
+                    foreach ($existingColumns as $existingColumn) {
+                        if (
+                            strcasecmp($existingColumn['name'], 'SERVICE_ID') === 0
+                            && $existingColumn['data_type'] === 'int'
+                        ) {
+                            $hasServiceIdColumn = true;
+                        } elseif (
+                            strcasecmp($existingColumn['name'], $columnName) === 0
+                        ) {
+                            $hasMatchingDetailColumn = match ($columnType) {
+                                'TEXT' => $existingColumn['data_type'] === 'text',
+                                'VARCHAR(255)' => $existingColumn['data_type'] === 'varchar'
+                                    && (int)$existingColumn['character_length'] === 255,
+                                'INT' => $existingColumn['data_type'] === 'int',
+                                'DECIMAL(10,2)' => $existingColumn['data_type'] === 'decimal'
+                                    && (int)$existingColumn['precision'] === 10
+                                    && (int)$existingColumn['scale'] === 2,
+                                default => false
+                            };
+                        }
+                    }
+
+                    $tableMatches = count($existingColumns) === 2
+                        && $hasServiceIdColumn
+                        && $hasMatchingDetailColumn;
+
+                    if (!$tableMatches) {
+                        $message = 'This service type already has a different detail column or data type.';
+                    }
+                }
+
+                if ($message === '') {
+                    if (!$typeAlreadyInEnum) {
+                        $enumSqlValues = array_map(
+                            static function ($value) use ($conn) {
+                                return "'" . $conn->real_escape_string($value) . "'";
+                            },
+                            $enumValues
+                        );
+                        $enumSqlValues[] = "'" . $conn->real_escape_string($serviceType) . "'";
+
+                        // ALTER changes the enum schema; identifiers and data types above are validated first.
+                        $conn->query(
+                            'ALTER TABLE cleaning_service MODIFY SERVICE_TYPE ENUM('
+                                . implode(', ', $enumSqlValues)
+                                . ') DEFAULT NULL'
+                        );
+                        $enumAltered = true;
+                    }
+
+                    if (!$tableExists) {
+                        $constraintName = 'fk_' . substr(hash('sha256', $tableName), 0, 20);
+                        $conn->query(
+                            "CREATE TABLE `{$tableName}` (
+                                `SERVICE_ID` INT(11) NOT NULL,
+                                `{$columnName}` {$columnType} NOT NULL,
+                                PRIMARY KEY (`SERVICE_ID`),
+                                CONSTRAINT `{$constraintName}`
+                                    FOREIGN KEY (`SERVICE_ID`)
+                                    REFERENCES cleaning_service (`SERVICE_ID`)
+                            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+                        );
+                        $tableCreated = true;
+                    }
+
+                    // Keep the main service and its custom detail row consistent.
+                    $conn->begin_transaction();
+                    $transactionStarted = true;
+
+                    $insertService = $conn->prepare(
+                        'INSERT INTO cleaning_service
+                            (SERVICE_ID, SERVICE_PRICE, SERVICE_TYPE, SERVICE_DESCRIPTION)
+                         VALUES (?, ?, ?, ?)'
+                    );
+                    $insertService->bind_param(
+                        'idss',
+                        $serviceId,
+                        $servicePrice,
+                        $serviceType,
+                        $description
+                    );
+                    $insertService->execute();
+                    $insertService->close();
+
+                    $insertDetails = $conn->prepare(
+                        "INSERT INTO `{$tableName}` (`SERVICE_ID`, `{$columnName}`)
+                         VALUES (?, ?)"
+                    );
+                    $insertDetails->bind_param('is', $serviceId, $extraValue);
+                    $insertDetails->execute();
+                    $insertDetails->close();
+                    $conn->commit();
+                    $transactionStarted = false;
+
+                    $message = 'Service and new service type added successfully.';
+                    $messageType = 'success';
+                }
             }
+        } catch (mysqli_sql_exception $exception) {
+            if ($transactionStarted) {
+                $conn->rollback();
+            }
+
+            if ($tableCreated) {
+                try {
+                    $conn->query("DROP TABLE IF EXISTS `{$tableName}`");
+                } catch (mysqli_sql_exception $cleanupException) {
+                    error_log('Service detail table cleanup failed: ' . $cleanupException->getMessage());
+                }
+            }
+
+            if ($enumAltered) {
+                try {
+                    $previousEnumSqlValues = array_map(
+                        static function ($value) use ($conn) {
+                            return "'" . $conn->real_escape_string($value) . "'";
+                        },
+                        $enumValues
+                    );
+                    $conn->query(
+                        'ALTER TABLE cleaning_service MODIFY SERVICE_TYPE ENUM('
+                            . implode(', ', $previousEnumSqlValues)
+                            . ') DEFAULT NULL'
+                    );
+                } catch (mysqli_sql_exception $cleanupException) {
+                    error_log('Service type cleanup failed: ' . $cleanupException->getMessage());
+                }
+            }
+
+            error_log('Service creation failed: ' . $exception->getMessage());
+            $message = 'The service type or service could not be added. Please check the values and try again.';
+        } catch (RuntimeException $exception) {
+            if ($transactionStarted) {
+                $conn->rollback();
+            }
+
+            error_log('Service type setup failed: ' . $exception->getMessage());
+            $message = 'The service type could not be prepared. Please try again.';
         }
     }
 }
 
+// Update only the selected service's price.
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
     && ($_POST['action'] ?? '') === 'update_service_price'
 ) {
@@ -202,6 +419,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
     }
 }
 
+// Delete services only when no bookings depend on them.
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
     && ($_POST['action'] ?? '') === 'delete_service'
 ) {
@@ -219,13 +437,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
         try {
             $conn->begin_transaction();
 
+            // Lock the service while checking references so bookings cannot be lost.
             $serviceStatement = $conn->prepare(
-                'SELECT SERVICE_ID FROM cleaning_service WHERE SERVICE_ID = ? FOR UPDATE'
+                'SELECT SERVICE_TYPE FROM cleaning_service WHERE SERVICE_ID = ? FOR UPDATE'
             );
             $serviceStatement->bind_param('i', $serviceId);
             $serviceStatement->execute();
-            $serviceStatement->store_result();
-            $serviceExists = $serviceStatement->num_rows > 0;
+            $lockedServiceType = null;
+            $serviceStatement->bind_result($lockedServiceType);
+            $serviceExists = $serviceStatement->fetch();
             $serviceStatement->close();
 
             if (!$serviceExists) {
@@ -243,6 +463,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
 
                 if ($hasBookings) {
                     $conn->rollback();
+                    // Keep the service when bookings depend on it.
                     $message = 'This service has bookings and cannot be deleted.';
                 } else {
                     foreach (
@@ -258,6 +479,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
                         $detailStatement->bind_param('i', $serviceId);
                         $detailStatement->execute();
                         $detailStatement->close();
+                    }
+
+                    if (!in_array($lockedServiceType, ['R', 'D', 'M'], true)) {
+                        $customTableName = $serviceTypeTableName($lockedServiceType);
+                        $customDetailStatement = $conn->prepare(
+                            "DELETE FROM `{$customTableName}` WHERE SERVICE_ID = ?"
+                        );
+                        $customDetailStatement->bind_param('i', $serviceId);
+                        $customDetailStatement->execute();
+                        $customDetailStatement->close();
                     }
 
                     $deleteStatement = $conn->prepare(
@@ -280,6 +511,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
     }
 }
 
+// Load service records together with their type-specific details for the table and View modal.
 $sql = "
     SELECT
         cs.SERVICE_ID,
@@ -307,14 +539,16 @@ if (!$result) {
 }
 
 $serviceNames = [
+    // These labels correspond to the SERVICE_TYPE enum values.
     'R' => 'Regular Cleaning',
     'D' => 'Deep Cleaning',
     'M' => 'Move-in/Move-out Cleaning'
 ];
 
+// Translate each enum code into the service name and detail shown in the UI.
 $services = [];
 while ($row = $result->fetch_assoc()) {
-    $row['SERVICE_NAME'] = $serviceNames[$row['SERVICE_TYPE']] ?? 'Housekeeping Service';
+    $row['SERVICE_NAME'] = $serviceNames[$row['SERVICE_TYPE']] ?? $row['SERVICE_TYPE'];
 
     switch ($row['SERVICE_TYPE']) {
         case 'R':
@@ -332,6 +566,48 @@ while ($row = $result->fetch_assoc()) {
         default:
             $row['DETAIL_LABEL'] = '';
             $row['DETAIL_VALUE'] = '';
+
+            $customTableName = $serviceTypeTableName($row['SERVICE_TYPE']);
+            $customColumnLookup = $conn->prepare(
+                "SELECT COLUMN_NAME
+                 FROM INFORMATION_SCHEMA.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = ?
+                   AND COLUMN_NAME <> 'SERVICE_ID'
+                 LIMIT 1"
+            );
+            $customColumnLookup->bind_param('s', $customTableName);
+            $customColumnLookup->execute();
+            $customColumnName = null;
+            $customColumnLookup->bind_result($customColumnName);
+
+            if (
+                $customColumnLookup->fetch()
+                && preg_match('/^[A-Za-z][A-Za-z0-9_]{0,62}$/', $customColumnName)
+            ) {
+                $customColumnLookup->close();
+
+                $customDetailStatement = $conn->prepare(
+                    "SELECT `{$customColumnName}`
+                     FROM `{$customTableName}`
+                     WHERE SERVICE_ID = ?"
+                );
+                $customDetailStatement->bind_param('i', $row['SERVICE_ID']);
+                $customDetailStatement->execute();
+                $customDetailValue = null;
+                $customDetailStatement->bind_result($customDetailValue);
+
+                if ($customDetailStatement->fetch()) {
+                    $row['DETAIL_LABEL'] = ucwords(
+                        str_replace('_', ' ', $customColumnName)
+                    );
+                    $row['DETAIL_VALUE'] = $customDetailValue;
+                }
+
+                $customDetailStatement->close();
+            } else {
+                $customColumnLookup->close();
+            }
     }
 
     $services[] = $row;
@@ -344,12 +620,14 @@ $escapeHtml = static function ($value) {
 
 ?>
 
+<!-- Show form feedback above the service list. -->
 <?php if ($message !== ''): ?>
     <div class="alert alert-<?php echo $escapeHtml($messageType); ?>" role="alert">
         <?php echo $escapeHtml($message); ?>
     </div>
 <?php endif; ?>
 
+<!-- Main services table and row actions -->
 <div class="table-responsive">
     <table class="table table-bordered align-middle service-management-table">
         <thead class="table-light">
@@ -425,6 +703,7 @@ $escapeHtml = static function ($value) {
     </table>
 </div>
 
+<!-- One details modal and one price-update modal per service. -->
 <?php foreach ($services as $service): ?>
     <?php $modalId = 'serviceDetails' . (int)$service['SERVICE_ID']; ?>
     <div
@@ -547,6 +826,7 @@ $escapeHtml = static function ($value) {
     </div>
 <?php endforeach; ?>
 
+<!-- Floating action button for adding a service -->
 <button
     type="button"
     class="floating-btn"
@@ -556,6 +836,7 @@ $escapeHtml = static function ($value) {
     <img src="assets/images/add-icon.png" alt="">
 </button>
 
+<!-- New service form -->
 <div
     class="modal fade"
     id="addServiceModal"
@@ -593,17 +874,21 @@ $escapeHtml = static function ($value) {
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="newServiceType">Service Type</label>
-                        <select
-                            class="form-select"
+                        <label class="form-label" for="newServiceType">New Service Type</label>
+                        <input
+                            type="text"
+                            class="form-control"
                             id="newServiceType"
                             name="service_type"
+                            maxlength="50"
+                            pattern="[A-Za-z][A-Za-z0-9 &amp;-]{1,49}"
+                            title="Use 2-50 characters: letters, numbers, spaces, ampersands, or hyphens."
+                            placeholder="For example, Window Cleaning"
                             required>
-                            <option value="">Select a service type</option>
-                            <option value="R">Regular Cleaning</option>
-                            <option value="D">Deep Cleaning</option>
-                            <option value="M">Move-in/Move-out Cleaning</option>
-                        </select>
+                        <div class="form-text">
+                            New types are added to the SERVICE_TYPE enum. Existing custom types
+                            can be reused with the same detail column and data type.
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -628,38 +913,51 @@ $escapeHtml = static function ($value) {
                             required></textarea>
                     </div>
 
-                    <div class="service-type-fields d-none" data-service-type-fields="R">
-                        <label class="form-label" for="newSpecialRequest">Special Request</label>
-                        <textarea
+                    <div class="mb-3">
+                        <label class="form-label" for="newExtraColumnName">
+                            Extra Detail Column Name
+                        </label>
+                        <input
+                            type="text"
                             class="form-control"
-                            id="newSpecialRequest"
-                            name="special_request"
-                            rows="2"></textarea>
+                            id="newExtraColumnName"
+                            name="extra_column_name"
+                            maxlength="63"
+                            pattern="[A-Za-z][A-Za-z0-9_]{0,62}"
+                            title="Start with a letter; use only letters, numbers, and underscores."
+                            placeholder="For example, WINDOW_COUNT"
+                            required>
                     </div>
 
-                    <div class="service-type-fields d-none mb-3" data-service-type-fields="D">
-                        <label class="form-label" for="newIntensityLevel">Intensity Level</label>
+                    <div class="mb-3">
+                        <label class="form-label" for="newExtraColumnType">
+                            Extra Detail Data Type
+                        </label>
                         <select
                             class="form-select"
-                            id="newIntensityLevel"
-                            name="intensity_level"
-                            data-required="true">
-                            <option value="">Select an intensity level</option>
-                            <option value="Standard">Standard</option>
-                            <option value="Heavy">Heavy</option>
+                            id="newExtraColumnType"
+                            name="extra_column_type"
+                            required>
+                            <option value="TEXT">TEXT</option>
+                            <option value="VARCHAR(255)">VARCHAR(255)</option>
+                            <option value="INT">INT</option>
+                            <option value="DECIMAL(10,2)">DECIMAL(10,2)</option>
                         </select>
                     </div>
 
-                    <div class="service-type-fields d-none mb-3" data-service-type-fields="M">
-                        <label class="form-label" for="newWorkerNumber">Number of Workers</label>
+                    <div class="mb-3">
+                        <label class="form-label" for="newExtraValue">Extra Detail Value</label>
                         <input
-                            type="number"
+                            type="text"
                             class="form-control"
-                            id="newWorkerNumber"
-                            name="worker_number"
-                            min="1"
-                            max="99"
-                            data-required="true">
+                            id="newExtraValue"
+                            name="extra_value"
+                            required>
+                    </div>
+
+                    <div class="form-text">
+                        The table name is generated from the service type. Its detail column
+                        uses the name and data type selected above.
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -679,22 +977,27 @@ $escapeHtml = static function ($value) {
 </div>
 
 <script>
-    (function () {
-        const serviceType = document.getElementById('newServiceType');
-        const detailSections = document.querySelectorAll('.service-type-fields');
+    (function() {
+        const columnType = document.getElementById('newExtraColumnType');
+        const extraValue = document.getElementById('newExtraValue');
 
-        function updateServiceDetails() {
-            detailSections.forEach(function (section) {
-                const isSelectedType = section.dataset.serviceTypeFields === serviceType.value;
-                section.classList.toggle('d-none', !isSelectedType);
-
-                section.querySelectorAll('[data-required="true"]').forEach(function (field) {
-                    field.required = isSelectedType;
-                });
-            });
+        function updateExtraValueInput() {
+            if (columnType.value === 'INT') {
+                extraValue.type = 'number';
+                extraValue.step = '1';
+                extraValue.removeAttribute('maxlength');
+            } else if (columnType.value === 'DECIMAL(10,2)') {
+                extraValue.type = 'number';
+                extraValue.step = '0.01';
+                extraValue.removeAttribute('maxlength');
+            } else {
+                extraValue.type = 'text';
+                extraValue.removeAttribute('step');
+                extraValue.maxLength = columnType.value === 'VARCHAR(255)' ? 255 : 65535;
+            }
         }
 
-        serviceType.addEventListener('change', updateServiceDetails);
-        updateServiceDetails();
+        columnType.addEventListener('change', updateExtraValueInput);
+        updateExtraValueInput();
     })();
 </script>
