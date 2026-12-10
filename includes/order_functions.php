@@ -5,14 +5,15 @@
 function get_orders(mysqli $conn, string $customerId, array $paymentIds = []): array
 {
     $sql = "
-        SELECT b.*, cs.SERVICE_TYPE, mc.WORKER_NUMBER,
+        SELECT b.*, cs.SERVICE_TYPE, cs.SERVICE_PRICE, mc.WORKER_NUMBER,
                p.PAYMENT_ID, p.PAYMENT_METHOD, p.PAYMENT_AMOUNT, p.PAYMENT_DATETIME,
                r.RECEIPT_ID, r.COMPANY_NAME,
                (SELECT COUNT(*) FROM assignment a WHERE a.BOOKING_ID = b.BOOKING_ID) AS ASSIGNED
         FROM booking b
         LEFT JOIN cleaning_service cs ON cs.SERVICE_ID = b.SERVICE_ID
         LEFT JOIN move_in_out_cleaning mc ON mc.SERVICE_ID = b.SERVICE_ID
-        LEFT JOIN payment p ON p.BOOKING_ID = b.BOOKING_ID
+        LEFT JOIN deep_cleaning dc ON dc.SERVICE_ID = b.SERVICE_ID
+        LEFT JOIN payment p ON p.PAYMENT_ID = b.PAYMENT_ID
         LEFT JOIN receipt r ON r.PAYMENT_ID = p.PAYMENT_ID
         WHERE b.CUSTOMER_ID = ?";
 
@@ -48,7 +49,7 @@ function order_view(array $o): array
         'date'    => date('j F Y', strtotime($o['SERVICE_DATE'])),
         'time'    => $times[$o['SERVICE_TIME']] ?? '-',
         'workers' => $o['ASSIGNED'] ?: ($o['WORKER_NUMBER'] ?? '-'),
-        'amount'  => $o['PAYMENT_AMOUNT'] !== null ? 'RM' . number_format($o['PAYMENT_AMOUNT'], 2) : '-',
+        'amount'  => $o['SERVICE_PRICE'] !== null ? 'RM' . number_format($o['SERVICE_PRICE'], 2) : '-',
         'status'  => $status,
         'reason'  => $o['CANCELLATION_REASON'] ?? '',
     ];
