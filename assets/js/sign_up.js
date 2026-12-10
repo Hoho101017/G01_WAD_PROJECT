@@ -459,7 +459,7 @@ const result = JSON.parse(responseText);
             formData.append("csrf_token", csrfInput.value);
 
             const response = await fetch(
-                "/G01_WAD_PROJECT/shared/verify_otp.php",
+                "/G01_WAD_PROJECT/sign_up_otp/verify_otp.php",
                 {
                     method: "POST",
                     body: formData
