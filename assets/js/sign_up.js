@@ -71,21 +71,31 @@ document.addEventListener("DOMContentLoaded", function () {
    
     function validateFullName() {
 
+    const namePattern = /^[A-Za-z ]+$/;
     const value = fullNameInput.value.trim();
 
+    fullNameInput.setCustomValidity("");
+
     if (value === "") {
-        fullNameInput.setCustomValidity(
-            "Please enter your full name."
-        );
-        showError(fullNameInput, "Please enter your full name.");
+
+        const message = "Please enter your full name.";
+        fullNameInput.setCustomValidity(message);
+        showError(fullNameInput, message);
+
+    } else if (!namePattern.test(value)) {
+
+        const message = "Full name can only contain uppercase and lowercase letters.";
+        fullNameInput.setCustomValidity(message);
+        showError(fullNameInput, message);
 
     } else if (value.length > 100) {
-        fullNameInput.setCustomValidity(
-            "Full name must not exceed 100 characters."
-        );
-        showError(fullNameInput, "Full name must not exceed 100 characters.");
+
+        const message = "Full name must not exceed 100 characters.";
+        fullNameInput.setCustomValidity(message);
+        showError(fullNameInput, message);
 
     } else {
+
         fullNameInput.setCustomValidity("");
         clearError(fullNameInput);
     }
