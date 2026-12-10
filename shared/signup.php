@@ -13,7 +13,6 @@ if (empty($_SESSION['signup_csrf'])) {
 }
 
 $errorMessage = "";
-$successMessage = "";
 
 // Preserve form values when validation fails
 $formData = [
@@ -49,6 +48,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'email' => $email,
         'address' => $address
     ];
+
+    $dobInvalid = false;
+    if ($dob !== '') {
+        $date = DateTime::createFromFormat('!Y-m-d', $dob);
+        $dobInvalid = (
+            !$date ||
+            $date->format('Y-m-d') !== $dob ||
+            $date > new DateTime('today')
+        );
+    }
 
     $csrfToken = $_POST['csrf_token'] ?? '';
 
@@ -102,33 +111,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Validate Gender
-elseif (
-    $gender !== '' &&
-    !in_array($gender, ['Male', 'Female'], true)
-) {
-
-    $errorMessage = "Please select a valid gender.";
-
-}
-
-// Validate Date of Birth
-elseif ($dob !== '') {
-
-    $date = DateTime::createFromFormat('!Y-m-d', $dob);
-
-    if (
-        !$date ||
-        $date->format('Y-m-d') !== $dob ||
-        $date > new DateTime('today')
-    ) {
-
-        $errorMessage = "Please enter a valid date of birth.";
-
-    }
-
-}
-
-    // Validate Gender
     elseif (
         $gender !== '' &&
         !in_array($gender, ['Male', 'Female'], true)
@@ -139,21 +121,11 @@ elseif ($dob !== '') {
     }
 
     // Validate Date of Birth
-    elseif ($dob !== '') {
+    elseif ($dobInvalid) {
 
-        $date = DateTime::createFromFormat('!Y-m-d', $dob);
+        $errorMessage = "Please enter a valid date of birth.";
 
-        if (
-            !$date ||
-            $date->format('Y-m-d') !== $dob ||
-            $date > new DateTime('today')
-        ) {
-
-            $errorMessage = "Please enter a valid date of birth.";
-
-        }
-
-}
+    }
 
     // Validate Address
     elseif (strlen($address) > 100) {
@@ -270,66 +242,66 @@ elseif ($dob !== '') {
                 
                 // INSERT CUSTOMER INTO DATABASE
                 
-                $insertStmt = $conn->prepare(
-                "INSERT INTO registered_member
-                (
-                    CUSTOMER_ID,
-                    CUSTOMER_NAME,
-                    CUSTOMER_PHONE,
-                    CUSTOMER_GENDER,
-                    CUSTOMER_DOB,
-                    CUSTOMER_ADDRESS,
-                    CUSTOMER_EMAIL,
-                    CUSTOMER_PASSWORD
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-            );
-
-              $genderValue = $gender !== '' ? $gender : null;
+                $insertStmt = null;
+                $registrationSaved = false;
+                $genderValue = $gender !== '' ? $gender : null;
                 $dobValue = $dob !== '' ? $dob : null;
 
-                $insertStmt->bind_param(
-                    "ssssssss",
-                    $customerId,
-                    $fullName,
-                    $phone,
-                    $genderValue,
-                    $dobValue,
-                    $address,
-                    $email,
-                    $hashedPassword
-                );
+                try {
+                    $insertStmt = $conn->prepare(
+                        "INSERT INTO registered_member
+                        (
+                            CUSTOMER_ID,
+                            CUSTOMER_NAME,
+                            CUSTOMER_PHONE,
+                            CUSTOMER_GENDER,
+                            CUSTOMER_DOB,
+                            CUSTOMER_ADDRESS,
+                            CUSTOMER_EMAIL,
+                            CUSTOMER_PASSWORD
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                    );
 
-                if ($insertStmt->execute()) {
+                    if (!$insertStmt) {
+                        throw new mysqli_sql_exception($conn->error);
+                    }
 
-                    $successMessage = "Your account has been created successfully! You can now log in.";
+                    if (!$insertStmt->bind_param(
+                        "ssssssss",
+                        $customerId,
+                        $fullName,
+                        $phone,
+                        $genderValue,
+                        $dobValue,
+                        $address,
+                        $email,
+                        $hashedPassword
+                    ) || !$insertStmt->execute()) {
+                        throw new mysqli_sql_exception($insertStmt->error);
+                    }
 
-                    // Remove OTP after successful registration
+                    $registrationSaved = true;
+                } catch (mysqli_sql_exception $exception) {
+                    error_log('Signup insert failed: ' . $exception->getMessage());
+                    $errorMessage = "Unable to create your account due to a database error. Please try again.";
+                } finally {
+                    if ($insertStmt instanceof mysqli_stmt) {
+                        $insertStmt->close();
+                    }
+                }
+
+                if ($registrationSaved) {
                     unset(
                         $_SESSION['signup_otp'],
                         $_SESSION['signup_otp_last_sent_at']
                     );
-
-                    // Generate new CSRF token
                     $_SESSION['signup_csrf'] = bin2hex(random_bytes(32));
+                    $_SESSION['signup_success'] = "Your account has been created successfully. Please log in.";
 
-                    // Clear form values
-                    $formData = [
-                        'full_name' => '',
-                        'phone' => '',
-                        'gender' => '',
-                        'dob' => '',
-                        'email' => '',
-                        'address' => ''
-                    ];
-
-                } else {
-
-                    $errorMessage = "Unable to create your account. Please try again.";
-
+                    header("Location: /G01_WAD_PROJECT/index.php?page=login");
+                    exit();
                 }
-
-                $insertStmt->close();
 
             }
         }
@@ -376,23 +348,6 @@ $otpAvailable = (
 
                 <div class="alert alert-danger">
                     <?php echo htmlspecialchars($errorMessage); ?>
-                </div>
-
-            <?php endif; ?>
-
-
-            <?php if ($successMessage !== ''): ?>
-
-                <div class="alert alert-success">
-
-                    <?php echo htmlspecialchars($successMessage); ?>
-
-                    <div class="mt-2">
-                        <a href="index.php?page=login">
-                            Log in here
-                        </a>
-                    </div>
-
                 </div>
 
             <?php endif; ?>

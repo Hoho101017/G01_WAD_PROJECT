@@ -8,12 +8,18 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../includes/db_connect.php';
 
 $errorMessage = '';
+$successMessage = '';
+$passwordResetSuccess = '';
 
 // DISPLAY LOGIN ERROR
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
     $errorMessage = $_SESSION['login_error'] ?? '';
     unset($_SESSION['login_error']);
+    $successMessage = $_SESSION['signup_success'] ?? '';
+    unset($_SESSION['signup_success']);
+    $passwordResetSuccess = $_SESSION['password_reset_success'] ?? '';
+    unset($_SESSION['password_reset_success']);
 
 }
 
@@ -175,11 +181,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p align="center" style="color: #666;">
                 Welcome back! Start your journey with us.
             </p>
+            <?php if ($successMessage !== ''): ?>
+                <div class="alert alert-success" role="status">
+                    <?php echo htmlspecialchars($successMessage); ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($passwordResetSuccess !== ''): ?>
+                <div class="alert alert-success" role="status">
+                    <?php echo htmlspecialchars($passwordResetSuccess); ?>
+                </div>
+            <?php endif; ?>
             <label>Email*</label>
             <input type="email" name="email" id="email"  placeholder="example@gmail.com" required>
 
             <label>Password*</label>
             <input type="password" name="password" id="password" placeholder="Enter your password" required>
+            <p>
+                <a href="/G01_WAD_PROJECT/index.php?page=password_reset">Forgot password?</a>
+            </p>
 
             <p id="errorMessage" style="color:red;">
                 <?php echo htmlspecialchars($errorMessage); ?>

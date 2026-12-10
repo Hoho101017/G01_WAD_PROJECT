@@ -30,12 +30,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 
+$purpose = $_POST['purpose'] ?? 'signup';
+
+if (!in_array($purpose, ['signup', 'password_reset'], true)) {
+    sendResponse(false, "Invalid request.", 400);
+}
+
+$csrfSessionKey = $purpose === 'password_reset'
+    ? 'password_reset_csrf'
+    : 'signup_csrf';
+
 // Check CSRF Token
 $csrfToken = $_POST['csrf_token'] ?? '';
 
 if (
-    empty($_SESSION['signup_csrf']) ||
-    !hash_equals($_SESSION['signup_csrf'], $csrfToken)
+    empty($_SESSION[$csrfSessionKey]) ||
+    !hash_equals($_SESSION[$csrfSessionKey], $csrfToken)
 ) {
 
     sendResponse(false, "Invalid request. Please refresh the page.", 403);
@@ -58,7 +68,27 @@ if (
 }
 
 
-// Check whether Email already exists
+$otpSessionKey = $purpose === 'password_reset'
+    ? 'password_reset_otp'
+    : 'signup_otp';
+$lastSentSessionKey = $purpose === 'password_reset'
+    ? 'password_reset_otp_last_sent_at'
+    : 'signup_otp_last_sent_at';
+
+if (
+    isset($_SESSION[$lastSentSessionKey]) &&
+    time() - $_SESSION[$lastSentSessionKey] < 60
+) {
+
+    sendResponse(false, "Please wait 60 seconds before requesting another OTP.", 429);
+
+}
+
+// OTP resend cooldown: 60 seconds
+if ($purpose === 'password_reset') {
+    unset($_SESSION[$otpSessionKey]);
+}
+
 $stmt = $conn->prepare(
     "SELECT CUSTOMER_ID
      FROM registered_member
@@ -67,30 +97,20 @@ $stmt = $conn->prepare(
 );
 
 $stmt->bind_param("s", $email);
-
 $stmt->execute();
-
 $existingUser = $stmt->get_result()->fetch_assoc();
-
 $stmt->close();
 
-
-if ($existingUser) {
-
-    sendResponse(false, "This email is already registered. Please log in.", 409);
-
+if ($purpose === 'password_reset' && !$existingUser) {
+    $_SESSION[$lastSentSessionKey] = time();
+    sendResponse(
+        true,
+        "If an account exists for this email, a password reset code has been sent."
+    );
 }
 
-
-// OTP resend cooldown: 60 seconds
-
-if (
-    isset($_SESSION['signup_otp_last_sent_at']) &&
-    time() - $_SESSION['signup_otp_last_sent_at'] < 60
-) {
-
-    sendResponse(false, "Please wait 60 seconds before requesting another OTP.", 429);
-
+if ($purpose === 'signup' && $existingUser) {
+    sendResponse(false, "This email is already registered. Please log in.", 409);
 }
 
 
@@ -114,11 +134,15 @@ $otpHash = password_hash($otp, PASSWORD_DEFAULT);
 
 $fromEmail = 'YOUR_CONFIGURED_GMAIL@gmail.com';
 
-$subject = 'Madam Housekeeping - Email Verification';
+$subject = $purpose === 'password_reset'
+    ? 'Madam Housekeeping - Password Reset'
+    : 'Madam Housekeeping - Email Verification';
 
 $message = "Hello,\n\n";
 
-$message .= "Your email verification code is: " . $otp . "\n\n";
+$message .= $purpose === 'password_reset'
+    ? "Your password reset code is: " . $otp . "\n\n"
+    : "Your email verification code is: " . $otp . "\n\n";
 
 $message .= "This OTP is valid for 5 minutes.\n";
 
@@ -146,6 +170,14 @@ $mailSent = mail(
 
 
 if (!$mailSent) {
+    if ($purpose === 'password_reset') {
+        error_log('Password reset OTP email could not be sent.');
+        $_SESSION[$lastSentSessionKey] = time();
+        sendResponse(
+            true,
+            "If an account exists for this email, a password reset code has been sent."
+        );
+    }
 
     sendResponse(
         false,
@@ -155,24 +187,33 @@ if (!$mailSent) {
 
 }
 
-// Invalidate previous verification when requesting a new OTP
+// Save OTP information in the session
+if ($purpose === 'password_reset') {
+    $_SESSION[$otpSessionKey] = [
+        'email' => $email,
+        'hash' => $otpHash,
+        'expires_at' => time() + 300,
+        'attempts' => 0
+    ];
+    $_SESSION[$lastSentSessionKey] = time();
+
+    sendResponse(
+        true,
+        "If an account exists for this email, a password reset code has been sent."
+    );
+}
+
+// Invalidate previous verification when requesting a new signup OTP
 unset($_SESSION['signup_otp_verified']);
 
-// Save OTP information in PHP Session
-
-$_SESSION['signup_otp'] = [
-
+$_SESSION[$otpSessionKey] = [
     'email' => $email,
-
     'hash' => $otpHash,
-
     'expires_at' => time() + 300,
-
     'attempts' => 0
-
 ];
 
-$_SESSION['signup_otp_last_sent_at'] = time();
+$_SESSION[$lastSentSessionKey] = time();
 
 
 sendResponse(

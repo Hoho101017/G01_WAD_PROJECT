@@ -47,6 +47,12 @@ $pages = [
         'title' => 'Sign Up'
     ],
 
+    'password_reset' => [
+        'file' => 'shared/password_reset.php',
+        'role' => 'public',
+        'title' => 'Reset Password'
+    ],
+
     'services' => [
         'file' => 'shared/services.php',
         'role' => 'public',
@@ -248,7 +254,7 @@ if ($userRole === 'admin') {
     <link rel="stylesheet" href="assets/css/style.css">
 
     <!-- Signup Page CSS -->
-    <?php if ($page === 'signup'): ?>
+    <?php if (in_array($page, ['signup', 'password_reset'], true)): ?>
 
         <link rel="stylesheet"
             href="/G01_WAD_PROJECT/assets/css/sign_up.css?v=2">
@@ -336,6 +342,12 @@ if ($userRole === 'admin') {
             <script src="/G01_WAD_PROJECT/assets/js/sign_up.js?v=3" defer></script>
 
         <?php endif; ?>
+
+            <?php if ($page === 'password_reset'): ?>
+
+                <script src="/G01_WAD_PROJECT/assets/js/password_reset.js?v=1" defer></script>
+
+            <?php endif; ?>
 
     <!--Load chart script for admin dashboard-->
     <?php if ($page === 'dashboard'): ?>
