@@ -166,7 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 isset($_SESSION['user_id']) &&
                 ($_SESSION['role'] ?? '') === 'member'
             ) {
-                header('Location: index.php?page=payment');
+                header('Location: index.php?page=checkout');
                 exit();
             } else {
                 header('Location: index.php?page=login');
