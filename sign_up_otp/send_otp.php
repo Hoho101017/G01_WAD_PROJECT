@@ -218,7 +218,7 @@ $_SESSION[$lastSentSessionKey] = time();
 
 sendResponse(
     true,
-    "OTP has been sent. Please check your email."
+    "OTP has been sent. Please check your email (including the junk folder)."
 );
 
 ?>
