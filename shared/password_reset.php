@@ -21,19 +21,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrfToken = $_POST['csrf_token'] ?? '';
 
     if (
-        empty($_SESSION['password_reset_csrf']) ||
-        !hash_equals($_SESSION['password_reset_csrf'], $csrfToken)
-    ) {
-        $errorMessage = 'Invalid request. Please refresh the page.';
-    } elseif (!filter_var($emailValue, FILTER_VALIDATE_EMAIL) || strlen($emailValue) > 50) {
-        $errorMessage = 'Please enter a valid email address.';
-    } elseif (!preg_match('/^[0-9]{6}$/', $otp)) {
-        $errorMessage = 'Enter the 6-digit password reset code.';
-    } elseif (strlen($password) < 8) {
-        $errorMessage = 'Password must contain at least 8 characters.';
-    } elseif ($password !== $confirmPassword) {
-        $errorMessage = 'Passwords do not match.';
-    } else {
+    empty($_SESSION['password_reset_csrf']) ||
+    !hash_equals($_SESSION['password_reset_csrf'], $csrfToken)
+) {
+    $errorMessage = 'Invalid request. Please refresh the page.';
+
+} elseif (!filter_var($emailValue, FILTER_VALIDATE_EMAIL) || strlen($emailValue) > 50) {
+    $errorMessage = 'Please enter a valid email address.';
+
+} elseif (!preg_match('/^[0-9]{6}$/', $otp)) {
+    $errorMessage = 'Enter the 6-digit password reset code.';
+
+} elseif ($password === '') {
+    $errorMessage = 'Please enter your password.';
+
+} elseif (!preg_match('/^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+\-=\[\]{};\'"\\\\|,.<>\/?`~])[A-Za-z0-9!@#$%^&*()_+\-=\[\]{};\'"\\\\|,.<>\/?`~]{6,8}$/', $password)) {
+    $errorMessage = 'Password must contain 6–8 characters, at least one uppercase letter, one number and one special character, without spaces.';
+
+} elseif ($password !== $confirmPassword) {
+    $errorMessage = 'Passwords do not match.';
+
+} else {
         $otpData = $_SESSION['password_reset_otp'] ?? null;
 
         if (

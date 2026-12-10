@@ -33,18 +33,38 @@ function cp_mask_email(string $email): string {
     return $masked . '@' . $domain;
 }
 
-/** Password rules. Keep these the same as the sign-up page. */
+/**
+ * Password rules. Keep these the same as the sign-up page.
+ */
 function cp_password_errors(string $password): array {
+
     $errors = [];
-    if (strlen($password) < 8) {
-        $errors[] = 'Password must be at least 8 characters.';
+
+    // Password must contain 6–8 characters
+    if (strlen($password) < 6 || strlen($password) > 8) {
+        $errors[] = 'Password must contain 6–8 characters.';
     }
-    if (strlen($password) > 72) {                // bcrypt only uses the first 72 bytes
-        $errors[] = 'Password must not exceed 72 characters.';
+
+    // At least one uppercase letter
+    if (!preg_match('/[A-Z]/', $password)) {
+        $errors[] = 'Password must contain at least one uppercase letter.';
     }
-    if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
-        $errors[] = 'Password must contain at least one letter and one number.';
+
+    // At least one numeric character
+    if (!preg_match('/[0-9]/', $password)) {
+        $errors[] = 'Password must contain at least one number.';
     }
+
+    // At least one special character
+    if (!preg_match('/[!@#$%^&*()_+\-=\[\]{};\'"\\\\|,.<>\/?`~]/', $password)) {
+        $errors[] = 'Password must contain at least one special character.';
+    }
+
+    // No spaces
+    if (preg_match('/\s/', $password)) {
+        $errors[] = 'Password must not contain spaces.';
+    }
+
     return $errors;
 }
 
@@ -268,14 +288,14 @@ try {
                 <div class="field">
                     <label for="new_password">New Password <span class="req">*</span></label>
                     <input type="password" id="new_password" name="new_password" required
-                           minlength="8" maxlength="72" autocomplete="new-password">
+                            minlength="6" maxlength="8" autocomplete="new-password">
                     <div class="field-hint">At least 8 characters, with a letter and a number.</div>
                 </div>
 
-                <div class="field">
-                    <label for="confirm_password">Confirm New Password <span class="req">*</span></label>
-                    <input type="password" id="confirm_password" name="confirm_password" required
-                           minlength="8" maxlength="72" autocomplete="new-password">
+                <input type="password" id="new_password" name="new_password" required
+                    minlength="6" maxlength="8" autocomplete="new-password">
+                <div class="field-hint">
+                    6–8 characters, at least one uppercase letter, one number and one special character, without spaces.
                 </div>
 
                 <div class="form-actions">
