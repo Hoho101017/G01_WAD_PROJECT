@@ -124,6 +124,12 @@ $pages = [
         'title' => 'Member Management'
     ],
 
+    'booking_management' => [
+        'file' => 'admin/booking_management.php',
+        'role' => 'admin',
+        'title' => 'Booking Management'
+    ],
+
     'service_management' => [
         'file' => 'admin/service_management.php',
         'role' => 'admin',

@@ -68,8 +68,19 @@ if ($loggedIn && $role === 'admin'):
 
                 </li>
 
-
                 <!--Booking Management-->
+                <li class="nav-item">
+
+                    <a class="nav-link"
+                       href="index.php?page=booking_management">
+
+                        Bookings
+
+                    </a>
+
+                </li>
+
+                <!--Service Management-->
                 <li class="nav-item">
 
                     <a class="nav-link"
