@@ -18,7 +18,7 @@ $userRole = $loggedIn
 
 // Default page is Home
 // Services (Temporary Testing)
-$page = $_GET['page'] ?? 'services';
+$page = $_GET['page'] ?? 'home';
 
 
 // DEFINE AVAILABLE PAGES

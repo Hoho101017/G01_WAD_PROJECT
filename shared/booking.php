@@ -5,7 +5,35 @@
 
 // Database Connection
 require_once __DIR__ . '/../includes/db_connect.php';
+// Retrieve logged-in member information
+$member = null;
 
+if (
+    isset($_SESSION['user_id']) &&
+    ($_SESSION['role'] ?? '') === 'member'
+) {
+
+    $customerId = $_SESSION['user_id'];
+
+    $stmt = $conn->prepare(
+        "SELECT
+            CUSTOMER_NAME,
+            CUSTOMER_PHONE,
+            CUSTOMER_EMAIL,
+            CUSTOMER_ADDRESS
+         FROM registered_member
+         WHERE CUSTOMER_ID = ?
+         LIMIT 1"
+    );
+
+    $stmt->bind_param("s", $customerId);
+    $stmt->execute();
+
+    $result = $stmt->get_result();
+    $member = $result->fetch_assoc();
+
+    $stmt->close();
+}
 // Get selected service ID from the previous page
 $selectedServiceId = isset($_GET['service_id'])
     ? (int) $_GET['service_id']
@@ -184,91 +212,71 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
         <div class="row g-4">
 
             <!-- LEFT COLUMN -->
-            <div class="col-md-6">
+<div class="col-md-6">
 
-                <!-- CUSTOMER NAME -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        Full Name *
-                    </label>
+    <!-- CUSTOMER NAME -->
+    <div class="mb-3">
+        <label class="form-label fw-semibold">Full Name *</label>
+        <input type="text"
+               name="customer_name"
+               class="form-control"
+               value="<?php echo htmlspecialchars($_POST['customer_name'] ?? $member['CUSTOMER_NAME'] ?? ''); ?>"
+               required>
+    </div>
 
-                    <input type="text"
-                           name="customer_name"
-                           class="form-control"
-                           value="<?php echo htmlspecialchars($_POST['customer_name'] ?? ''); ?>"
-                           required>
-                </div>
+    <!-- CUSTOMER PHONE -->
+    <div class="mb-3">
+        <label class="form-label fw-semibold">Phone Number *</label>
+        <input type="tel"
+               name="customer_phone"
+               class="form-control"
+               value="<?php echo htmlspecialchars($_POST['customer_phone'] ?? $member['CUSTOMER_PHONE'] ?? ''); ?>"
+               required>
+    </div>
 
-                <!-- CUSTOMER PHONE -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        Phone Number *
-                    </label>
+    <!-- CUSTOMER EMAIL -->
+    <div class="mb-3">
+        <label class="form-label fw-semibold">Email *</label>
+        <input type="email"
+               name="customer_email"
+               class="form-control"
+               placeholder="e.g. john@example.com"
+               value="<?php echo htmlspecialchars($_POST['customer_email'] ?? $member['CUSTOMER_EMAIL'] ?? ''); ?>"
+               required>
+    </div>
 
-                    <input type="tel"
-                           name="customer_phone"
-                           class="form-control"
-                           value="<?php echo htmlspecialchars($_POST['customer_phone'] ?? ''); ?>"
-                           required>
-                </div>
+    <!-- SERVICE ADDRESS -->
+    <div class="mb-3">
+        <label class="form-label fw-semibold">Address *</label>
+        <textarea name="service_address"
+                  class="form-control"
+                  rows="3"
+                  placeholder="e.g. No. 123, Jalan ABC, 12345, Kuala Lumpur"
+                  required><?php echo htmlspecialchars($_POST['service_address'] ?? $member['CUSTOMER_ADDRESS'] ?? ''); ?></textarea>
+    </div>
 
-                <!-- CUSTOMER EMAIL -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        Email *
-                    </label>
+    <!-- SERVICE TYPE -->
+    <div class="mb-3">
+        <label class="form-label fw-semibold">Service Type *</label>
+        <select name="service_id" class="form-select" required>
+            <option value="">Select Service Type</option>
 
-                    <input type="email"
-                           name="customer_email"
-                           class="form-control"
-                           value="<?php echo htmlspecialchars($_POST['customer_email'] ?? ''); ?>"
-                           required>
-                </div>
+            <?php foreach ($services as $service): ?>
+                <?php
+                $serviceName = $serviceTypes[$service['SERVICE_TYPE']]
+                    ?? 'Housekeeping Service';
+                ?>
 
-                <!-- SERVICE ADDRESS -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        Address *
-                    </label>
+                <option value="<?php echo htmlspecialchars((string) $service['SERVICE_ID']); ?>"
+                    <?php echo (string) $selectedServiceId === (string) $service['SERVICE_ID'] ? 'selected' : ''; ?>>
+                    <?php echo htmlspecialchars($serviceName); ?>
+                </option>
+            <?php endforeach; ?>
 
-                    <textarea name="service_address"
-                              class="form-control"
-                              rows="3"
-                              required><?php echo htmlspecialchars($_POST['service_address'] ?? ''); ?></textarea>
-                </div>
+        </select>
+    </div>
 
-                <!-- SERVICE TYPE -->
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        Service Type *
-                    </label>
-
-                    <select name="service_id"
-                            class="form-select"
-                            required>
-
-                        <option value="">Select Service Type</option>
-
-                        <?php foreach ($services as $service): ?>
-
-                            <?php
-                            $serviceName = $serviceTypes[$service['SERVICE_TYPE']]
-                                ?? 'Housekeeping Service';
-                            ?>
-
-                            <option value="<?php echo htmlspecialchars((string) $service['SERVICE_ID']); ?>"
-                                <?php echo (string) $selectedServiceId === (string) $service['SERVICE_ID'] ? 'selected' : ''; ?>>
-
-                                <?php echo htmlspecialchars($serviceName); ?>
-
-                            </option>
-
-                        <?php endforeach; ?>
-
-                    </select>
-                </div>
-
-            </div>
+</div>
 
             <!-- RIGHT COLUMN -->
             <div class="col-md-6">

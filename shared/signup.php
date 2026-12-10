@@ -506,7 +506,7 @@ $otpAvailable = (
                            class="form-control"
                            id="email"
                            name="email"
-                           placeholder="Enter your email"
+                           placeholder="e.g. john@example.com"
                            maxlength="50"
                            value="<?php echo htmlspecialchars($formData['email']); ?>"
                            required>
@@ -578,7 +578,7 @@ $otpAvailable = (
                        class="form-control"
                        id="address"
                        name="address"
-                       placeholder="Enter your home address"
+                       placeholder="e.g. No. 123, Jalan ABC, 12345, Kuala Lumpur"
                        maxlength="100"
                        value="<?php echo htmlspecialchars($formData['address']); ?>"
                        required>
