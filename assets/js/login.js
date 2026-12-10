@@ -26,11 +26,15 @@ email.addEventListener("blur", function() {
 
 // PASSWORD VALIDATION
 password.addEventListener("blur", function() {
+    // Password
+    const passwordPattern =
+        /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?`~])[A-Za-z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?`~]{6,8}$/;
+
 
     if (password.value === "") {
         errorMessage.textContent = "";
-    } else if (password.value.length < 8) {
-        errorMessage.textContent = "Password must be at least 8 characters long.";
+    } else if (!passwordPattern.test(password.value)) {
+        errorMessage.textContent = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character.";
     } else {
         errorMessage.textContent = "";
     }

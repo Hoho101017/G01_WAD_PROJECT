@@ -171,7 +171,7 @@ function validateEmail() {
     
     // 7. PASSWORD VALIDATION
     
-   function validatePassword() {
+function validatePassword() {
 
     const password = passwordInput.value;
     const confirmPassword = confirmPasswordInput.value;
@@ -180,8 +180,19 @@ function validateEmail() {
     confirmPasswordInput.setCustomValidity("");
 
     // Password
-    if (password.length < 8) {
-        const message = "Password must contain at least 8 characters.";
+    const passwordPattern =
+        /^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?`~])[A-Za-z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?`~]{6,8}$/;
+
+    if (password === "") {
+
+        const message = "Please enter your password.";
+        passwordInput.setCustomValidity(message);
+        showError(passwordInput, message);
+
+    } else if (!passwordPattern.test(password)) {
+
+        const message = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character.";
+
         passwordInput.setCustomValidity(message);
         showError(passwordInput, message);
 
@@ -193,6 +204,7 @@ function validateEmail() {
     if (confirmPassword !== "") {
 
         if (password !== confirmPassword) {
+
             const message = "Passwords do not match.";
             confirmPasswordInput.setCustomValidity(message);
             showError(confirmPasswordInput, message);
@@ -204,6 +216,7 @@ function validateEmail() {
     } else {
         clearError(confirmPasswordInput);
     }
+
 }
 
 function showError(input, message) {

@@ -122,9 +122,14 @@ if (strlen($address) > 100) {
     $errors[] = "Address must not exceed 100 characters.";
 }
 
-// Validate Password Length
-if (strlen($password) < 8) {
-    $errors[] = "Password must contain at least 8 characters.";
+// Validate Password
+$passwordPattern = '/^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+\-=\[\]{};\'"\\\\|,.<>\/?`~])[A-Za-z0-9!@#$%^&*()_+\-=\[\]{};\'"\\\\|,.<>\/?`~]{6,8}$/';
+
+if ($password === '') {
+    $errors[] = "Please enter your password.";
+
+} elseif (!preg_match($passwordPattern, $password)) {
+    $errors[] = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character, without spaces.";
 }
 
 // Confirm Password
@@ -542,12 +547,13 @@ $otpAvailable = (
                        id="password"
                        name="password"
                        placeholder="Create a password"
-                       minlength="8"
+                       minlength="6"
+                       maxlength="8"
                        autocomplete="new-password"
                        required>
 
                 <small class="text-muted">
-                    Minimum 8 characters.
+                    Minimum 6 characters, maximum 8 characters.
                 </small>
 
             </div>
@@ -566,7 +572,8 @@ $otpAvailable = (
                        id="confirm_password"
                        name="confirm_password"
                        placeholder="Re-enter your password"
-                       minlength="8"
+                       minlength="6"
+                       maxlength="8"
                        autocomplete="new-password"
                        required>
 
