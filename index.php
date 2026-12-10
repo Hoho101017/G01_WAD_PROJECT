@@ -250,7 +250,9 @@ if ($userRole === 'admin') {
 
    <!-- Custom CSS -->
 
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link
+        rel="stylesheet"
+        href="assets/css/style.css?v=<?php echo filemtime(__DIR__ . '/assets/css/style.css'); ?>">
 
     <!-- Signup Page CSS -->
     <?php if ($page === 'signup'): ?>
