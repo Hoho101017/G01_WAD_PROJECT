@@ -79,6 +79,18 @@ $pages = [
         'title' => 'My Profile'
     ],
 
+    'edit profile' => [
+        'file' => 'member/edit_profile.php',
+        'role' => 'member',
+        'title' => 'Edit Profile'
+    ],
+
+    'change password' => [
+        'file' => 'member/change_password.php',
+        'role' => 'member',
+        'title' => 'Change Password'
+    ],
+
     'checkout' => [
         'file' => 'member/checkout.php',
         'role' => 'member',
@@ -128,19 +140,7 @@ $pages = [
         'file' => 'admin/reports.php',
         'role' => 'admin',
         'title' => 'Reports'
-    ],
-
-    'edit profile' => [
-        'file' => 'member/edit_profile.php',
-        'role' => 'member',
-        'title' => 'Edit Profile'
-    ],
-
-    'change password' => [
-        'file' => 'member/change_password.php',
-        'role' => 'member',
-        'title' => 'Change Password'
-    ],
+    ]
 
 ];
 
