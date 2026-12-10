@@ -1,5 +1,10 @@
 <?php
 // Edit Profile UI
+//Prevent direct access to this file
+if (!defined('APP_ENTRY')) {
+    http_response_code(403);
+    exit('Direct access not allowed.');
+}
 
 // Database connection
 require_once __DIR__ . '/../includes/db_connect.php';
@@ -185,9 +190,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-// -----------------------------------------------------------
+// ---------------
 // Save Function 
-// -----------------------------------------------------------
+// ---------------
     if (!$errors) {
         $savedNewRel = null;
 
@@ -261,7 +266,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header('Location: index.php?page=profile');
                 exit;
             }
-            // Fallback if output has already started (add ob_start() to index.php to avoid this)
+            // Fallback if output has already started 
             echo '<script>window.location.replace("index.php?page=profile");</script>';
             return;
 
@@ -271,7 +276,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 @unlink($projectRoot . '/' . $savedNewRel);   // remove the orphaned new file
             }
             $errors[] = 'Sorry, your profile could not be saved. Please try again.';
-            // error_log($ex->getMessage());                   // enable while debugging
+            error_log($ex->getMessage());                   // enable while debugging
         }
     }
 }

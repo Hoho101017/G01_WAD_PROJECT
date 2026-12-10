@@ -1,5 +1,7 @@
 <?php
 
+define ('APP_ENTRY', true); // prevent direct access to member profile
+
 // MAIN PAGE CONTROLLER
 
 // START PHP SESSION
