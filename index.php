@@ -133,6 +133,12 @@ $pages = [
         'title' => 'Member Management'
     ],
 
+    'booking_management' => [
+        'file' => 'admin/booking_management.php',
+        'role' => 'admin',
+        'title' => 'Booking Management'
+    ],
+
     'service_management' => [
         'file' => 'admin/service_management.php',
         'role' => 'admin',
@@ -253,7 +259,9 @@ if ($userRole === 'admin') {
 
    <!-- Custom CSS -->
 
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link
+        rel="stylesheet"
+        href="assets/css/style.css?v=<?php echo filemtime(__DIR__ . '/assets/css/style.css'); ?>">
 
     <!-- Signup Page CSS -->
     <?php if (in_array($page, ['signup', 'password_reset'], true)): ?>

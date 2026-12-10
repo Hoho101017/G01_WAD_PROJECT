@@ -81,6 +81,15 @@ main {
     margin: 0;
 }
 
+.service-management-table .btn-secondary-rounded:disabled {
+    color: #6c757d;
+    background-color: #e9ecef;
+    border: 1px solid #adb5bd;
+    cursor: not-allowed;
+    opacity: 1;
+    box-shadow: none;
+}
+
 .floating-btn {
     position: fixed;
     bottom: 24px;
