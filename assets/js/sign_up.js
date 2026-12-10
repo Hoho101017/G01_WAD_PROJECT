@@ -191,7 +191,7 @@ function validatePassword() {
 
     } else if (!passwordPattern.test(password)) {
 
-        const message = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character.";
+        const message = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character, no space.";
 
         passwordInput.setCustomValidity(message);
         showError(passwordInput, message);

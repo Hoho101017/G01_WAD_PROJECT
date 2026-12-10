@@ -34,7 +34,7 @@ password.addEventListener("blur", function() {
     if (password.value === "") {
         errorMessage.textContent = "";
     } else if (!passwordPattern.test(password.value)) {
-        errorMessage.textContent = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character.";
+        errorMessage.textContent = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character, no space.";
     } else {
         errorMessage.textContent = "";
     }
