@@ -418,7 +418,7 @@ $otpAvailable = (
                        class="form-control"
                        id="full_name"
                        name="full_name"
-                       placeholder="Enter your full name"
+                       placeholder="e.g. John Doe"
                        maxlength="100"
                        value="<?php echo htmlspecialchars($formData['full_name']); ?>"
                        required>
@@ -578,7 +578,7 @@ $otpAvailable = (
                        class="form-control"
                        id="address"
                        name="address"
-                       placeholder="e.g. No. 123, Jalan ABC, 12345, Kuala Lumpur"
+                       placeholder="e.g. No. 123, Jalan ABC, 12345, Kuching, Sarawak"
                        maxlength="100"
                        value="<?php echo htmlspecialchars($formData['address']); ?>"
                        required>

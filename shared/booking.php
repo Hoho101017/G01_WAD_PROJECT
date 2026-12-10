@@ -223,6 +223,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                name="customer_name"
                class="form-control"
                value="<?php echo htmlspecialchars($_POST['customer_name'] ?? $member['CUSTOMER_NAME'] ?? ''); ?>"
+               placeholder="e.g. John Doe"
                required>
     </div>
 
@@ -233,6 +234,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                name="customer_phone"
                class="form-control"
                value="<?php echo htmlspecialchars($_POST['customer_phone'] ?? $member['CUSTOMER_PHONE'] ?? ''); ?>"
+               placeholder="e.g. 012-3456789"
                required>
     </div>
 
@@ -253,7 +255,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
         <textarea name="service_address"
                   class="form-control"
                   rows="3"
-                  placeholder="e.g. No. 123, Jalan ABC, 12345, Kuala Lumpur"
+                  placeholder="e.g. No. 123, Jalan ABC, 12345, Kuching, Sarawak"
                   required><?php echo htmlspecialchars($_POST['service_address'] ?? $member['CUSTOMER_ADDRESS'] ?? ''); ?></textarea>
     </div>
 
