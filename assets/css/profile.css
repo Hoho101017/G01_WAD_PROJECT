@@ -19,7 +19,7 @@
     gap: 48px;
     align-items: start;
 }
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     .profile-layout { grid-template-columns: 1fr; gap: 28px; }
 }
 
@@ -124,6 +124,7 @@
 .field input[type="text"],
 .field input[type="tel"],
 .field input[type="email"],
+.field input[type="password"],
 .field input[type="date"],
 .field select,
 .field textarea {
@@ -149,3 +150,20 @@
 
 .form-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .form-actions .profile-btn { width: auto; flex: 1 1 160px; max-width: 220px; }
+
+/* Change password page */
+.narrow-form { max-width: 520px; margin: 0 auto; }
+.field-hint { margin-top: 4px; font-size: 0.85rem; color: #64748B; }
+.otp-input { letter-spacing: 6px; font-size: 1.2rem; text-align: center; }
+.profile-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.resend-form { margin-top: 18px; }
+.resend-link {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--primary-color, #0284C7);
+    font-size: 0.95rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.resend-link:disabled { color: #64748B; text-decoration: none; cursor: not-allowed; }

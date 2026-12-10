@@ -1,11 +1,11 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.1
+-- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 09, 2026 at 03:42 PM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+-- Generation Time: Dec 10, 2026 at 02:27 PM
+-- Server version: 10.11.19-MariaDB
+-- PHP Version: 8.5.13
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -69,30 +69,27 @@ CREATE TABLE `booking` (
   `ADDITIONAL_NOTES` varchar(200) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
 --
 -- Dumping data for table `booking`
 --
 
-INSERT INTO `booking`
-    (`BOOKING_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `BOOKING_DATE`, `SERVICE_DATE`,
-     `SERVICE_TIME`, `SERVICE_ADDRESS`, `ADDITIONAL_NOTES`)
-VALUES
-    (910001, '1', 1001, DATE_SUB(CURDATE(), INTERVAL 6 DAY), DATE_SUB(CURDATE(), INTERVAL 5 DAY), '0800-1200', 'Address 1', 'Dashboard chart sample'),
-    (910002, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 6 DAY), DATE_SUB(CURDATE(), INTERVAL 5 DAY), '1300-1700', 'Address 2', 'Dashboard chart sample'),
-    (910003, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 5 DAY), DATE_SUB(CURDATE(), INTERVAL 4 DAY), '0800-1200', 'Address 3', 'Dashboard chart sample'),
-    (910004, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '1300-1700', 'Address 4', 'Dashboard chart sample'),
-    (910005, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '0800-1200', 'Address 5', 'Dashboard chart sample'),
-    (910006, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '1300-1700', 'Address 6', 'Dashboard chart sample'),
-    (910007, '1', 1003, DATE_SUB(CURDATE(), INTERVAL 3 DAY), DATE_SUB(CURDATE(), INTERVAL 2 DAY), '0800-1200', 'Address 7', 'Dashboard chart sample'),
-    (910008, '2', 1002, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_SUB(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 8', 'Dashboard chart sample'),
-    (910009, '1', 1001, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_SUB(CURDATE(), INTERVAL 1 DAY), '0800-1200', 'Address 9', 'Dashboard chart sample'),
-    (910010, '2', 1003, DATE_SUB(CURDATE(), INTERVAL 1 DAY), CURDATE(), '1300-1700', 'Address 10', 'Dashboard chart sample'),
-    (910011, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 1 DAY), CURDATE(), '0800-1200', 'Address 11', 'Dashboard chart sample'),
-    (910012, '2', 1001, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 12', 'Dashboard chart sample'),
-    (910013, '1', 1003, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '0800-1200', 'Address 13', 'Dashboard chart sample'),
-    (910014, '2', 1001, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 14', 'Dashboard chart sample')
-ON DUPLICATE KEY UPDATE `BOOKING_ID` = `BOOKING_ID`;
+INSERT INTO `booking` (`BOOKING_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `BOOKING_DATE`, `SERVICE_DATE`, `SERVICE_TIME`, `SERVICE_ADDRESS`, `ADDITIONAL_NOTES`) VALUES
+(910001, '1', 1001, '2026-12-04', '2026-12-05', '0800-1200', 'Address 1', 'Dashboard chart sample'),
+(910002, '2', 1001, '2026-12-04', '2026-12-05', '1300-1700', 'Address 2', 'Dashboard chart sample'),
+(910003, '1', 1002, '2026-12-05', '2026-12-06', '0800-1200', 'Address 3', 'Dashboard chart sample'),
+(910004, '2', 1001, '2026-12-06', '2026-12-07', '1300-1700', 'Address 4', 'Dashboard chart sample'),
+(910005, '1', 1002, '2026-12-06', '2026-12-07', '0800-1200', 'Address 5', 'Dashboard chart sample'),
+(910006, '2', 1001, '2026-12-06', '2026-12-07', '1300-1700', 'Address 6', 'Dashboard chart sample'),
+(910007, '1', 1003, '2026-12-07', '2026-12-08', '0800-1200', 'Address 7', 'Dashboard chart sample'),
+(910008, '2', 1002, '2026-12-08', '2026-12-09', '1300-1700', 'Address 8', 'Dashboard chart sample'),
+(910009, '1', 1001, '2026-12-08', '2026-12-09', '0800-1200', 'Address 9', 'Dashboard chart sample'),
+(910010, '2', 1003, '2026-12-09', '2026-12-10', '1300-1700', 'Address 10', 'Dashboard chart sample'),
+(910011, '1', 1002, '2026-12-09', '2026-12-10', '0800-1200', 'Address 11', 'Dashboard chart sample'),
+(910012, '2', 1001, '2026-12-10', '2026-12-11', '1300-1700', 'Address 12', 'Dashboard chart sample'),
+(910013, '1', 1003, '2026-12-10', '2026-12-11', '0800-1200', 'Address 13', 'Dashboard chart sample'),
+(910014, '2', 1001, '2026-12-10', '2026-12-11', '1300-1700', 'Address 14', 'Dashboard chart sample');
+
+-- --------------------------------------------------------
 
 --
 -- Table structure for table `cleaning_service`
@@ -162,6 +159,22 @@ CREATE TABLE `move_in_out_cleaning` (
 
 INSERT INTO `move_in_out_cleaning` (`SERVICE_ID`, `WORKER_NUMBER`) VALUES
 (1003, 3);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `password_otp`
+--
+
+CREATE TABLE `password_otp` (
+  `CUSTOMER_ID` varchar(20) NOT NULL,
+  `OTP_HASH` varchar(255) NOT NULL,
+  `EXPIRED_AT` datetime NOT NULL,
+  `ATTEMPTS` tinyint(3) NOT NULL DEFAULT 0,
+  `LAST_SENT_AT` datetime NOT NULL,
+  `WINDOW_START` datetime NOT NULL,
+  `SEND_COUNT` tinyint(3) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -289,7 +302,6 @@ ALTER TABLE `booking`
   ADD KEY `FK_BOOKING_CUSTOMER` (`CUSTOMER_ID`),
   ADD KEY `FK_BOOKING_SERVICE` (`SERVICE_ID`);
 
-
 --
 -- Indexes for table `cleaning_service`
 --
@@ -314,6 +326,13 @@ ALTER TABLE `member_profile_image`
 --
 ALTER TABLE `move_in_out_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `password_otp`
+--
+ALTER TABLE `password_otp`
+  ADD PRIMARY KEY (`CUSTOMER_ID`),
+  ADD UNIQUE KEY `CUSTOMER_ID` (`CUSTOMER_ID`);
 
 --
 -- Indexes for table `payment`
