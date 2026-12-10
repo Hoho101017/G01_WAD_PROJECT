@@ -135,7 +135,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Prepare Temporary Booking Information
         $bookingData = [
             'service_id' => $selectedService['SERVICE_ID'],
-            'service_name' => $serviceTypes[$selectedService['SERVICE_TYPE']] ?? 'Housekeeping Service',
+            'service_name' => $serviceTypes[$selectedService['SERVICE_TYPE']]
+                ?? ($selectedService['SERVICE_TYPE'] ?: 'Housekeeping Service'),
             'service_price' => $selectedService['SERVICE_PRICE'],
             'customer_name' => $customerName,
             'customer_phone' => $customerPhone,
@@ -177,7 +178,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Display Selected Service Information
 $selectedServiceName = $selectedService
-    ? ($serviceTypes[$selectedService['SERVICE_TYPE']] ?? 'Housekeeping Service')
+    ? ($serviceTypes[$selectedService['SERVICE_TYPE']]
+        ?? ($selectedService['SERVICE_TYPE'] ?: 'Housekeeping Service'))
     : '';
 
 // Prepare WhatsApp Chat Link
@@ -271,12 +273,12 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                     <?php echo (string) $selectedServiceId === (string) $service['SERVICE_ID'] ? 'selected' : ''; ?>>
                     <?php echo htmlspecialchars($serviceName); ?>
                 </option>
-            <?php endforeach; ?>
+                        <?php endforeach; ?>
 
-        </select>
-    </div>
+                    </select>
+                </div>
 
-</div>
+            </div>
 
             <!-- RIGHT COLUMN -->
             <div class="col-md-6">
