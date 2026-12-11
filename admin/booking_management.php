@@ -791,7 +791,7 @@ $timeSlots = [
     </table>
     <!-- Back to dashboard -->
     <div class="mt-4">
-        <a href="index.php?page=<?= e($dashboardRoute) ?>" class="btn-secondary-rounded">Back to Dashboard</a>
+        <a href="index.php?page=<?= $escapeHtml($dashboardRoute) ?>" class="btn-secondary-rounded">Back to Dashboard</a>
     </div>
 </div>
 
@@ -965,8 +965,7 @@ $timeSlots = [
                             aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        This permanently deletes the booking, its worker assignments,
-                        and any related payments and receipts. This action cannot be undone.
+                        This cancels the booking, adds a refund payment record and receipt. This action cannot be undone.
                     </div>
                     <div class="modal-footer">
                         <input type="hidden" name="action" value="cancel">
