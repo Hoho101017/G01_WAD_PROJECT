@@ -175,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           method="POST"
           id="loginForm">
 
-        <div class="card" main class="login-main">
+        <div class="card loginCard" main class="login-main">
 
             <h3 class="loginTitle">Log In</h3>
             <p align="center" style="color: #666;">
@@ -207,7 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="submit" value="Log in">
 
             <p align="center">
-                No account?
+                <br>No account?
                 <a href="/G01_WAD_PROJECT/index.php?page=signup">Sign Up</a>
             </p>
 
