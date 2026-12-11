@@ -27,10 +27,11 @@ $timeSlots = [
     '1300-1700' => '01:00 PM - 05:00 PM'
 ];
 
-// Customer ID
-$customerId = isset($_SESSION['user_id'])
-    ? (int) $_SESSION['user_id']
-    : 0;
+// Customer IDs are strings, including generated IDs such as C123ABC.
+$customerId = isset($_SESSION['user_id']) &&
+    ($_SESSION['role'] ?? '') === 'member'
+    ? (string) $_SESSION['user_id']
+    : null;
 
 // Cart Items Selected From cart.php
 $selectedCartIds = $_SESSION['checkout_item_ids'] ?? [];
@@ -48,7 +49,7 @@ $errorMessage = '';
 $redirect = '';
 
 // Check Whether Customer Is Logged In
-if ($customerId <= 0) {
+if ($customerId === null || $customerId === '') {
     $errorMessage = 'Please log in before proceeding with payment.';
 }
 
@@ -105,7 +106,7 @@ elseif (is_array($selectedCartIds) && count($selectedCartIds) > 0) {
 
         // Bind Customer ID And Selected Item IDs
         $bindValues = array_merge([$customerId], $selectedCartIds);
-        $types = str_repeat('i', count($bindValues));
+        $types = 's' . str_repeat('i', count($selectedCartIds));
 
         $bindParams = [];
 
@@ -219,7 +220,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $paymentMethod = $_POST['payment_method'] ?? '';
 
     // Validate Customer
-    if ($customerId <= 0) {
+    if ($customerId === null || $customerId === '') {
 
         $errorMessage = 'Please log in before proceeding with payment.';
 
@@ -324,7 +325,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $additionalNotes = '';
 
             $bookingStmt->bind_param(
-                "iiiisssss",
+                "isiiissss",
                 $bookingId,
                 $customerId,
                 $itemServiceId,
@@ -384,7 +385,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $deleteItemId = 0;
 
                 $deleteStmt->bind_param(
-                    "ii",
+                    "is",
                     $deleteItemId,
                     $customerId
                 );

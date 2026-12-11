@@ -164,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ($_SESSION['role'] ?? '') == 'member'
             ) {
                 // Retrieve customer and service IDs
-                $customerId = (int) $_SESSION['user_id'];
+                $customerId = (string) $_SESSION['user_id'];
                 $serviceId = (int) $selectedService['SERVICE_ID'];
 
                 // Insert selected service into member_cart table (database)
@@ -185,7 +185,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     // Bind booking values to the query placeholders (i = integer, s = string)
                     $stmt->bind_param(
-                        "iissss", // Bind parameters: integer, integer, string, string, string, string
+                        "sissss",
                         $customerId,
                         $serviceId,
                         $serviceDate,
