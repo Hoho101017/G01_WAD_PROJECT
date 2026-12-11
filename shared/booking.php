@@ -1,6 +1,12 @@
+
 <?php
 
 //UI-04
+
+// Start Session
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 // Database connection
 require_once __DIR__ . '/../includes/db_connect.php';
@@ -13,7 +19,7 @@ if (
     ($_SESSION['role'] ?? '') === 'member'
 ) {
 
-    $customerId = $_SESSION['user_id'];
+    $customerId = (int) $_SESSION['user_id'];
 
     $stmt = $conn->prepare(
         "SELECT
@@ -26,28 +32,82 @@ if (
          LIMIT 1"
     );
 
-    $stmt->bind_param("s", $customerId);
-    $stmt->execute();
+    if ($stmt) {
 
-    $result = $stmt->get_result();
-    $member = $result->fetch_assoc();
+        $stmt->bind_param("i", $customerId);
+        $stmt->execute();
 
-    $stmt->close();
+        $result = $stmt->get_result();
+        $member = $result->fetch_assoc();
+
+        $stmt->close();
+    }
 }
 
-// Get selected service ID from the previous page (services.php)
+// Clear previous editing data when starting a new booking
+if (isset($_GET['new_booking']) && $_GET['new_booking'] === '1') {
+
+    unset(
+        $_SESSION['edit_booking_data'],
+        $_SESSION['edit_cart_item_id'],
+        $_SESSION['edit_cart_key']
+    );
+
+}
+
+/* Get selected service ID from the previous page (services.php) 
+or from the edit booking session data*/
+$editBookingData = $_SESSION['edit_booking_data'] ?? [];
+
 $selectedServiceId = isset($_GET['service_id'])
     ? (int) $_GET['service_id']
-    : (int) ($_POST['service_id'] ?? 0);
+    : (int) ($_POST['service_id'] ?? $editBookingData['service_id'] ?? 0);
 
+// Retrieve original cart item ID or session key when editing
+$editCartItemId = (int) (
+    $_SESSION['edit_cart_item_id']
+    ?? $editBookingData['item_id']
+    ?? 0
+);
+
+$editCartKey = $_SESSION['edit_cart_key']
+    ?? $editBookingData['cart_key']
+    ?? null;
+
+// Customer login status
+$isMember = (
+    isset($_SESSION['user_id']) &&
+    ($_SESSION['role'] ?? '') === 'member'
+);
+
+// Check whether the customer is editing an existing cart item
+if ($isMember) {
+
+    // Members use ITEM_ID to identify their cart item
+    $isEditing = $editCartItemId > 0;
+
+} else {
+
+    // Public users use the session cart key to identify their cart item
+    $isEditing = (
+        $editCartKey !== null &&
+        !empty($editBookingData)
+    );
+
+}
+
+// Initialize guest cart
+if (!isset($_SESSION['booking_cart'])) {
+    $_SESSION['booking_cart'] = [];
+}
 
 // Service type information (3 types of cleaning service)
 $serviceTypes = [
     'R' => 'Regular Cleaning',
     'D' => 'Deep Cleaning',
     'M' => 'Move-in/Move-out Cleaning',
+    'C' => 'Customized Cleaning'
 ];
-
 
 // Retrieve available housekeeping services
 $sql = "
@@ -67,7 +127,6 @@ if ($result) {
         $services[$row['SERVICE_ID']] = $row;
     }
 }
-
 
 // Available timeslots
 $timeSlots = [
@@ -122,7 +181,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Validate date
-    elseif ($serviceDate < date('Y-m-d')) {
+    elseif (
+        !DateTime::createFromFormat('Y-m-d', $serviceDate) ||
+        DateTime::createFromFormat('Y-m-d', $serviceDate)->format('Y-m-d') !== $serviceDate ||
+        $serviceDate < date('Y-m-d')
+    ) {
         $errorMessage = 'Please select a valid service date.';
     }
 
@@ -140,10 +203,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     else {
         // Prepare temporary booking information
         $bookingData = [
-            'service_id' => $selectedService['SERVICE_ID'],
+            'service_id' => (int) $selectedService['SERVICE_ID'],
             'service_name' => $serviceTypes[$selectedService['SERVICE_TYPE']]
-                ?? ($selectedService['SERVICE_TYPE'] ?: 'Housekeeping Service'),
-            'service_price' => $selectedService['SERVICE_PRICE'],
+                ?? $selectedService['SERVICE_DESCRIPTION'],
+            'service_price' => (float) $selectedService['SERVICE_PRICE'],
             'customer_name' => $customerName,
             'customer_phone' => $customerPhone,
             'customer_email' => $customerEmail,
@@ -159,79 +222,226 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Check whether the customer is logged in as a member
             // Only members can add to cart and save in database, guest users will save in session
-            if (
-                 isset($_SESSION['user_id']) &&
-                ($_SESSION['role'] ?? '') == 'member'
-            ) {
+            if ($isMember) {
+
                 // Retrieve customer and service IDs
                 $customerId = (string) $_SESSION['user_id'];
                 $serviceId = (int) $selectedService['SERVICE_ID'];
 
-                // Insert selected service into member_cart table (database)
-                $stmt = $conn->prepare("
-                    INSERT INTO member_cart (
-                        CUSTOMER_ID,
-                        SERVICE_ID,
-                        TEMP_SERVICE_DATE,
-			            TEMP_SERVICE_TIME,
-                        TEMP_SERVICE_ADDRESS,
-                        TEMP_ADDITIONAL_NOTES
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?)
-                ");
+                // Check whether this is an existing member cart item being edited
+                if ($isEditing && $editCartItemId > 0) {
 
-                 // Check if the SQL statement was prepared successfully (prevents SQL injection)
-                if ($stmt) {
+                    // Update the existing member cart item
+                    $stmt = $conn->prepare("
+                        UPDATE member_cart
+                        SET
+                            SERVICE_ID = ?,
+                            TEMP_SERVICE_DATE = ?,
+                            TEMP_SERVICE_TIME = ?,
+                            TEMP_SERVICE_ADDRESS = ?,
+                            TEMP_ADDITIONAL_NOTES = ?
+                        WHERE ITEM_ID = ?
+                        AND CUSTOMER_ID = ?
+                    ");
 
-                    // Bind booking values to the query placeholders (i = integer, s = string)
-                    $stmt->bind_param(
-                        "sissss",
-                        $customerId,
-                        $serviceId,
-                        $serviceDate,
-			            $serviceTime,
-                        $serviceAddress,
-                        $additionalNotes
-                    );
+                    if ($stmt) {
 
-                    if ($stmt->execute()) {
-                        $successMessage = 'Your booking has been successfully added to the cart!';
+                        $stmt->bind_param(
+                            "issssii",
+                            $serviceId,
+                            $serviceDate,
+                            $serviceTime,
+                            $serviceAddress,
+                            $additionalNotes,
+                            $editCartItemId,
+                            $customerId
+                        );
+
+                        if ($stmt->execute() && $stmt->affected_rows >= 0) {
+
+                            if ($stmt->affected_rows >= 0) {
+                                $successMessage = 'Your booking has been successfully updated!';
+                            }
+
+                            // Clear editing data after successfully saving the updated booking
+                            unset(
+                                $_SESSION['edit_booking_data'],
+                                $_SESSION['edit_cart_item_id'],
+                                $_SESSION['edit_cart_key']
+                            );
+
+                        } else {
+
+                            $errorMessage = 'Unable to update your booking. Please try again.';
+                        }
+
+                        $stmt->close();
+
                     } else {
-                        $errorMessage = 'Unable to add your booking to the cart. Please try again.';
+
+                        $errorMessage = 'Database error. Please try again later.';
                     }
 
-                    $stmt->close();
-
                 } else {
-                    $errorMessage = 'Database error. Please try again later.';
+
+                    // Insert selected service into member_cart table (database)
+                    $stmt = $conn->prepare("
+                        INSERT INTO member_cart (
+                            CUSTOMER_ID,
+                            SERVICE_ID,
+                            TEMP_SERVICE_DATE,
+                            TEMP_SERVICE_TIME,
+                            TEMP_SERVICE_ADDRESS,
+                            TEMP_ADDITIONAL_NOTES
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?)
+                    ");
+
+                    // Check if the SQL statement was prepared successfully (prevents SQL injection)
+                    if ($stmt) {
+
+                        // Bind booking values to the query placeholders (i = integer, s = string)
+                        $stmt->bind_param(
+                            "iissss", // Bind parameters: integer, integer, string, string, string, string
+                            $customerId,
+                            $serviceId,
+                            $serviceDate,
+                            $serviceTime,
+                            $serviceAddress,
+                            $additionalNotes
+                        );
+
+                        if ($stmt->execute()) {
+
+                            $successMessage = 'Your booking has been successfully added to the cart!';
+
+                        } else {
+
+                            $errorMessage = 'Unable to add your booking to the cart. Please try again.';
+                        }
+
+                        $stmt->close();
+
+                    } else {
+
+                        $errorMessage = 'Database error. Please try again later.';
+                    }
                 }
+
             }
 
             // If the user is not logged in as a member, save the booking in session
-            else{
+            else {
 
-                 $_SESSION['booking_cart'][] = $bookingData;
-                 $successMessage = 'Your booking has been successfully added to the cart!';
+                // Check whether this is an existing guest cart item being edited
+                if (
+                    $isEditing &&
+                    $editCartKey !== null &&
+                    array_key_exists($editCartKey, $_SESSION['booking_cart'])
+                ) {
+
+                    // Update the existing guest cart item
+                    $_SESSION['booking_cart'][$editCartKey] = $bookingData;
+
+                    $successMessage = 'Your booking has been successfully updated!';
+
+                } else {
+
+                    // Add new booking to guest session cart
+                    $_SESSION['booking_cart'][] = $bookingData;
+
+                    $successMessage = 'Your booking has been successfully added to the cart!';
+                }
+
+                // Clear editing data after successfully saving the updated booking
+                unset(
+                    $_SESSION['edit_booking_data'],
+                    $_SESSION['edit_cart_item_id'],
+                    $_SESSION['edit_cart_key']
+                );
             }
         }
 
         // ACTION 2: Proceed to payment
         elseif ($action === 'checkout_now') {
 
-            $_SESSION['pending_booking'] = $bookingData;
+            // When editing an existing member cart item, update it before checkout
+            if ($isMember && $isEditing && $editCartItemId > 0) {
 
-            // Check Registered Member Login
-            if (
-                isset($_SESSION['user_id']) &&
-                ($_SESSION['role'] ?? '') === 'member'
-            ) {
-                //Members can proceed to checkout directly
-                header('Location: index.php?page=checkout');
-                exit();
+                $customerId = (int) $_SESSION['user_id'];
+                $serviceId = (int) $selectedService['SERVICE_ID'];
+
+                $stmt = $conn->prepare("
+                    UPDATE member_cart
+                    SET
+                        SERVICE_ID = ?,
+                        TEMP_SERVICE_DATE = ?,
+                        TEMP_SERVICE_TIME = ?,
+                        TEMP_SERVICE_ADDRESS = ?,
+                        TEMP_ADDITIONAL_NOTES = ?
+                    WHERE ITEM_ID = ?
+                    AND CUSTOMER_ID = ?
+                ");
+
+                if (!$stmt) {
+
+                    $errorMessage = 'Database error. Please try again later.';
+
+                } else {
+
+                    $stmt->bind_param(
+                        "issssii",
+                        $serviceId,
+                        $serviceDate,
+                        $serviceTime,
+                        $serviceAddress,
+                        $additionalNotes,
+                        $editCartItemId,
+                        $customerId
+                    );
+
+                    if ($stmt->execute()) {
+
+                        $stmt->close();
+
+                        // Select only the updated cart item for checkout
+                        $_SESSION['checkout_item_ids'] = [$editCartItemId];
+
+                        // Clear editing data after successfully saving the updated booking
+                        unset(
+                            $_SESSION['edit_booking_data'],
+                            $_SESSION['edit_cart_item_id'],
+                            $_SESSION['edit_cart_key']
+                        );
+
+                        header('Location: index.php?page=checkout');
+                        exit();
+
+                    } else {
+
+                        $errorMessage = 'Unable to update your booking. Please try again.';
+                        $stmt->close();
+                    }
+                }
+
             } else {
-                // Guest users must log in first before proceeding to checkout
-                header('Location: index.php?page=login');
-                exit();
+
+                // Save one pending booking for direct checkout
+                $_SESSION['pending_booking'] = $bookingData;
+
+                // Check Registered Member Login
+                if ($isMember) {
+
+                    // Members can proceed to checkout directly
+                    header('Location: index.php?page=checkout');
+                    exit();
+
+                } else {
+
+                    // Guest users must log in first before proceeding to checkout
+                    header('Location: index.php?page=login');
+                    exit();
+                }
             }
         }
     }
@@ -240,7 +450,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Display Selected Service Information
 $selectedServiceName = $selectedService //any service selected? If no service, display empty string(next 3rd line)
     ? ($serviceTypes[$selectedService['SERVICE_TYPE']] // Look up the service name from $serviceTypes
-        ?? ($selectedService['SERVICE_TYPE'] ?: 'Housekeeping Service'))
+        ?? $selectedService['SERVICE_DESCRIPTION'])
     : '';
 
 // Prepare WhatsApp Chat Link
@@ -249,6 +459,40 @@ $whatsappMessage = urlencode(
 );
 
 $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
+
+// Prepare form values
+$formCustomerName = $_POST['customer_name']
+    ?? $editBookingData['customer_name']
+    ?? $member['CUSTOMER_NAME']
+    ?? '';
+
+$formCustomerPhone = $_POST['customer_phone']
+    ?? $editBookingData['customer_phone']
+    ?? $member['CUSTOMER_PHONE']
+    ?? '';
+
+$formCustomerEmail = $_POST['customer_email']
+    ?? $editBookingData['customer_email']
+    ?? $member['CUSTOMER_EMAIL']
+    ?? '';
+
+$formServiceAddress = $_POST['service_address']
+    ?? $editBookingData['service_address']
+    ?? $member['CUSTOMER_ADDRESS']
+    ?? '';
+
+$formServiceDate = $_POST['service_date']
+    ?? $editBookingData['service_date']
+    ?? '';
+
+$formServiceTime = $_POST['service_time']
+    ?? $editBookingData['service_time']
+    ?? '';
+
+$formAdditionalNotes = $_POST['additional_notes']
+    ?? $editBookingData['additional_notes']
+    ?? '';
+
 ?>
 
 <!-- BOOKING PAGE -->
@@ -270,7 +514,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
     <?php endif; ?>
 
     <!-- BOOKING FORM -->
-    <form method="POST" action="index.php?page=booking">
+    <form method="POST" action="index.php?page=booking&service_id=<?php echo $selectedServiceId; ?>">
 
         <div class="row g-4">
 
@@ -283,7 +527,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                     <input type="text"
                            name="customer_name"
                            class="form-control"
-                           value="<?php echo htmlspecialchars($_POST['customer_name'] ?? $member['CUSTOMER_NAME'] ?? ''); ?>"
+                           value="<?php echo htmlspecialchars($formCustomerName); ?>"
                            placeholder="e.g. John Doe"
                            required>
                 </div>
@@ -294,7 +538,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                     <input type="tel"
                            name="customer_phone"
                            class="form-control"
-                           value="<?php echo htmlspecialchars($_POST['customer_phone'] ?? $member['CUSTOMER_PHONE'] ?? ''); ?>"
+                           value="<?php echo htmlspecialchars($formCustomerPhone); ?>"
                            placeholder="e.g. 0123456789"
                            required>
                 </div>
@@ -306,7 +550,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                            name="customer_email"
                            class="form-control"
                            placeholder="e.g. john@example.com"
-                           value="<?php echo htmlspecialchars($_POST['customer_email'] ?? $member['CUSTOMER_EMAIL'] ?? ''); ?>"
+                           value="<?php echo htmlspecialchars($formCustomerEmail); ?>"
                            required>
                 </div>
 
@@ -317,7 +561,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                               class="form-control"
                               rows="3"
                               placeholder="e.g. No. 123, Jalan ABC, 12345, Kuching, Sarawak"
-                              required><?php echo htmlspecialchars($_POST['service_address'] ?? $member['CUSTOMER_ADDRESS'] ?? ''); ?></textarea>
+                              required><?php echo htmlspecialchars($formServiceAddress); ?></textarea>
                 </div>
 
                 <!-- SERVICE TYPE -->
@@ -348,7 +592,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                            name="service_date"
                            class="form-control"
                            min="<?php echo date('Y-m-d'); ?>"
-                           value="<?php echo htmlspecialchars($_POST['service_date'] ?? ''); ?>"
+                           value="<?php echo htmlspecialchars($formServiceDate); ?>"
                            required>
                 </div>
 
@@ -363,7 +607,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
 
                         <?php foreach ($timeSlots as $value => $label): ?>
                             <option value="<?php echo htmlspecialchars($value); ?>"
-                                <?php echo (($_POST['service_time'] ?? '') === $value) ? 'selected' : ''; ?>>
+                                <?php echo ($formServiceTime === $value) ? 'selected' : ''; ?>>
                                 <?php echo htmlspecialchars($label); ?>
                             </option>
                         <?php endforeach; ?>
@@ -379,7 +623,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                     <textarea name="additional_notes"
                               class="form-control"
                               rows="5"
-                              placeholder="Enter any additional requests..."><?php echo htmlspecialchars($_POST['additional_notes'] ?? ''); ?></textarea>
+                              placeholder="Enter any additional requests..."><?php echo htmlspecialchars($formAdditionalNotes); ?></textarea>
                 </div>
 
                 <!-- SELECTED SERVICE SUMMARY -->
@@ -472,7 +716,7 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                     </div>
 
                     <h5 class="fw-bold" id="addToCartModalLabel">
-                        Successfully Added!
+                        Successfully Saved!
                     </h5>
 
                     <p class="text-muted mb-4">
@@ -502,16 +746,17 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
         </div>
 
     </div>
-    
+
     <!-- Javascript-->
     <!-- Automatically open the Add to Cart success modal once the HTML DOM finishes loading -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const addToCartModal = new bootstrap.Modal(
-                document.getElementById('addToCartModal')
-            );
+            const modalElement = document.getElementById('addToCartModal');
 
-            addToCartModal.show();
+            if (modalElement && typeof bootstrap !== 'undefined') {
+                const addToCartModal = new bootstrap.Modal(modalElement);
+                addToCartModal.show();
+            }
         });
     </script>
 

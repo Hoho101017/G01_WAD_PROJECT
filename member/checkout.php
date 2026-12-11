@@ -39,6 +39,7 @@ $selectedCartIds = $_SESSION['checkout_item_ids'] ?? [];
 // Checkout Now From booking.php Saves One Pending Booking
 $pendingBooking = $_SESSION['pending_booking'] ?? null;
 
+
 // Retrieve Service Price And Number Of Workers From Database
 $orderItems = [];
 $total = 0;
@@ -416,6 +417,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['pending_booking'],
                 $_SESSION['checkout_item_ids']
             );
+
+            // Clear editing data after successfully saving the pending booking
+            unset($_SESSION['edit_booking_data']);
 
             // Keep One Payment ID For The Receipt Page
             $_SESSION['last_payment_id'] = $paymentId;
