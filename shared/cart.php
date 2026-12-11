@@ -653,38 +653,43 @@ foreach ($cartItems as $item) {
                             <!-- QUANTITY ADJUSTMENT -->
                             <div class="d-flex align-items-center gap-2">
 
-                                <form method="POST" action="index.php?page=cart"
-                                      class="d-flex align-items-center gap-1">
+                                <span class="small me-1">Qty</span>
 
-                                    <input type="hidden" name="service_id"
-                                        value="<?php echo (int) $serviceId; ?>">
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary btn-sm qty-btn"
+                                    data-action="minus"
+                                    data-service-id="<?php echo (int) $serviceId; ?>"
+                                    <?php echo $qty <= 1 ? 'disabled' : ''; ?>
+                                >
+                                    -
+                                </button>
 
-                                    <span class="small me-1">Qty</span>
+                                <span
+                                    class="border rounded px-2"
+                                    id="quantity_<?php echo (int) $serviceId; ?>"
+                                >
+                                    <?php echo $qty; ?>
+                                </span>
 
-                                    <button type="submit" name="action" value="minus"
-                                            class="btn btn-outline-secondary btn-sm"
-                                            <?php echo $qty <= 1 ? 'disabled' : ''; ?>>
-                                        -
-                                    </button>
-
-                                    <span class="border rounded px-2">
-                                        <?php echo $qty; ?>
-                                    </span>
-
-                                    <button type="submit" name="action" value="plus"
-                                            class="btn btn-outline-secondary btn-sm"
-                                            <?php echo $qty >= 10 ? 'disabled' : ''; ?>>
-                                        +
-                                    </button>
-
-                                </form>
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary btn-sm qty-btn"
+                                    data-action="plus"
+                                    data-service-id="<?php echo (int) $serviceId; ?>"
+                                    <?php echo $qty >= 10 ? 'disabled' : ''; ?>
+                                >
+                                    +
+                                </button>
 
                             </div>
 
                         </div>
 
                         <!-- INNER PARTS (BOOKINGS OF THE SAME SERVICE TYPE) -->
-                        <?php foreach ($group['items'] as $index => $item): ?>
+                        <div id="bookingList_<?php echo (int) $serviceId; ?>">
+
+                            <?php foreach ($group['items'] as $index => $item): ?>
 
                             <?php
                             $itemId = $item['ITEM_ID'];
@@ -782,9 +787,10 @@ foreach ($cartItems as $item) {
                                 </div>
 
                             </div>
+                            
+                            <?php endforeach; ?>
 
-                        <?php endforeach; ?>
-
+                        </div>                         
                     </div>
 
                 <?php endforeach; ?>
@@ -829,40 +835,7 @@ foreach ($cartItems as $item) {
 
 </div>
 
-<!-- UPDATE SELECTED ITEMS TOTAL -->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    const checkboxes = document.querySelectorAll('.cart-checkbox');
-    const cartTotal = document.getElementById('cartTotal');
-
-    function updateCartTotal() {
-
-        let total = 0;
-
-        checkboxes.forEach(function (checkbox) {
-
-            if (checkbox.checked) {
-
-                const price = parseFloat(checkbox.dataset.price) || 0;
-
-                // Each selected booking is calculated individually
-                total += price;
-            }
-        });
-
-        if (cartTotal) {
-            cartTotal.textContent = 'RM ' + total.toFixed(2);
-        }
-    }
-
-    checkboxes.forEach(function (checkbox) {
-        checkbox.addEventListener('change', updateCartTotal);
-    });
-
-    updateCartTotal();
-
-});
-</script>
-
 <?php endif; ?>
+
+
+
