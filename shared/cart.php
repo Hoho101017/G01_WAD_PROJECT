@@ -10,8 +10,10 @@ if (session_status() === PHP_SESSION_NONE) {
 // Database Connection
 require_once __DIR__ . '/../includes/db_connect.php';
 
-// Retrieve Customer ID
-$customerId = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
+// Customer IDs are strings, including generated IDs such as C123ABC.
+$isMember = isset($_SESSION['user_id']) &&
+    ($_SESSION['role'] ?? '') === 'member';
+$customerId = $isMember ? (string) $_SESSION['user_id'] : null;
 
 // Cart Quantities
 if (!isset($_SESSION['cart_quantities'])) {
@@ -70,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Member cart checkout
             // Only member can checkout their own cart items
             // Validate the selected item IDs against the database
-            if ($customerId > 0) {
+            if ($isMember) {
 
                 $selectedItems = array_unique(
                     array_filter(
@@ -92,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 foreach ($selectedItems as $itemId) {
 
-                    $checkStmt->bind_param("ii", $itemId, $customerId);
+                    $checkStmt->bind_param("is", $itemId, $customerId);
                     $checkStmt->execute();
 
                     $result = $checkStmt->get_result();
@@ -190,8 +192,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Retrieve cart key
         $cartKey = $_POST['cart_key'] ?? '';
 
-        // Member cart actions
-        if ($customerId > 0) {
+        // Member Cart Actions
+        if ($isMember) {
 
             $itemId = isset($_POST['item_id']) ? (int) $_POST['item_id'] : 0;
 
@@ -202,7 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
             ");
 
-            $checkStmt->bind_param("ii", $itemId, $customerId);
+            $checkStmt->bind_param("is", $itemId, $customerId);
             $checkStmt->execute();
 
             $cartItem = $checkStmt->get_result()->fetch_assoc();
@@ -234,7 +236,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
                     ");
 
-                    $deleteStmt->bind_param("ii", $itemId, $customerId);
+                    $deleteStmt->bind_param("is", $itemId, $customerId);
                     $deleteStmt->execute();
                     $deleteStmt->close();
 
@@ -295,8 +297,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Retrieve cart items
 $cartItems = [];
 
-// Retrieve cart items from database (for member)
-if ($customerId > 0) {
+// Retrieve Cart Items From Database
+if ($isMember) {
 
     $sql = "
         SELECT
@@ -317,7 +319,7 @@ if ($customerId > 0) {
     ";
 
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param("i", $customerId);
+    $stmt->bind_param("s", $customerId);
     $stmt->execute();
 
     $result = $stmt->get_result();

@@ -33,38 +33,25 @@ function cp_mask_email(string $email): string {
     return $masked . '@' . $domain;
 }
 
-/**
- * Password rules. Keep these the same as the sign-up page.
- */
+/** Password rules: 6-8 characters, one uppercase letter, one number, one special character, no spaces. */
 function cp_password_errors(string $password): array {
-
     $errors = [];
-
-    // Password must contain 6–8 characters
-    if (strlen($password) < 6 || strlen($password) > 8) {
-        $errors[] = 'Password must contain 6–8 characters.';
+    $length = mb_strlen($password, 'UTF-8');
+    if ($length < 6 || $length > 8) {
+        $errors[] = 'Password must be 6 to 8 characters long.';
     }
-
-    // At least one uppercase letter
-    if (!preg_match('/[A-Z]/', $password)) {
-        $errors[] = 'Password must contain at least one uppercase letter.';
-    }
-
-    // At least one numeric character
-    if (!preg_match('/[0-9]/', $password)) {
-        $errors[] = 'Password must contain at least one number.';
-    }
-
-    // At least one special character
-    if (!preg_match('/[!@#$%^&*()_+\-=\[\]{};\'"\\\\|,.<>\/?`~]/', $password)) {
-        $errors[] = 'Password must contain at least one special character.';
-    }
-
-    // No spaces
     if (preg_match('/\s/', $password)) {
         $errors[] = 'Password must not contain spaces.';
     }
-
+    if (!preg_match('/[A-Z]/', $password)) {
+        $errors[] = 'Password must contain at least one uppercase letter.';
+    }
+    if (!preg_match('/[0-9]/', $password)) {
+        $errors[] = 'Password must contain at least one number.';
+    }
+    if (!preg_match('/[^A-Za-z0-9\s]/', $password)) {
+        $errors[] = 'Password must contain at least one special character.';
+    }
     return $errors;
 }
 
@@ -137,8 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             switch ($result['status']) {
                 case 'sent':
-                    cp_flash('success', 'We sent a 6-digit code to ' . $maskedEmail
-                        . '. It is valid for ' . PASSWORD_OTP_VALID_MINUTES . ' minutes.');
+                    cp_flash('success', 'The code has been sent. Please check your email, including the spam folder.');
                     break;
                 case 'too_soon':
                     cp_flash('error', 'Please wait ' . (int)$result['wait'] . ' seconds before requesting a new code.');
@@ -271,8 +257,8 @@ try {
         <?php else: ?>
 
             <!-- Step 2: code + new password -->
-            <p>Enter the 6-digit code we emailed to <strong><?= e($maskedEmail) ?></strong>.
-                It is valid for about <?= max(1, (int)ceil($pending['expires_in'] / 60)) ?> more minute(s).</p>
+            <p>Enter the 6-digit code we sent to <strong><?= e($maskedEmail) ?></strong>.
+                It expires in about <?= max(1, (int)ceil($pending['expires_in'] / 60)) ?> minute(s).</p>
 
             <form method="post" action="index.php?page=change_password" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -280,23 +266,36 @@ try {
 
                 <div class="field">
                     <label for="otp">Verification Code <span class="req">*</span></label>
-                    <input type="text" id="otp" name="otp" class="otp-input" required
-                           inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
-                           autocomplete="one-time-code">
+                    <div class="code-row">
+                        <input type="text" id="otp" name="otp" class="otp-input" required
+                               inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                               autocomplete="one-time-code">
+                        <!-- Belongs to the separate "resendForm" below (forms cannot be nested) -->
+                        <button type="submit" form="resendForm" id="resendBtn"
+                                class="profile-btn profile-btn-outline"
+                                data-wait="<?= (int)$pending['resend_in'] ?>">Send a new code</button>
+                    </div>
                 </div>
 
                 <div class="field">
                     <label for="new_password">New Password <span class="req">*</span></label>
                     <input type="password" id="new_password" name="new_password" required
-                            minlength="6" maxlength="8" autocomplete="new-password">
-                    <div class="field-hint">At least 8 characters, with a letter and a number.</div>
+                           minlength="6" maxlength="8"
+                           pattern="(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s])\S{6,8}"
+                           title="6 to 8 characters, with at least one uppercase letter, one number and one special character. No spaces."
+                           autocomplete="new-password">
+                    <div class="field-hint">6&ndash;8 characters, with at least one uppercase letter, one number and one special character. No spaces.</div>
                 </div>
 
-                <input type="password" id="new_password" name="new_password" required
-                    minlength="6" maxlength="8" autocomplete="new-password">
-                <div class="field-hint">
-                    6–8 characters, at least one uppercase letter, one number and one special character, without spaces.
+                <div class="field">
+                    <label for="confirm_password">Retype New Password <span class="req">*</span></label>
+                    <input type="password" id="confirm_password" name="confirm_password" required
+                           minlength="6" maxlength="8" autocomplete="new-password">
                 </div>
+
+                <label class="show-pass">
+                    <input type="checkbox" id="showPass"> Show passwords
+                </label>
 
                 <div class="form-actions">
                     <button type="submit" class="profile-btn profile-btn-primary">Change Password</button>
@@ -304,12 +303,10 @@ try {
                 </div>
             </form>
 
-            <!-- Request a new code (separate form: forms cannot be nested) -->
-            <form method="post" action="index.php?page=change_password" class="resend-form">
+            <!-- Request a new code -->
+            <form id="resendForm" method="post" action="index.php?page=change_password">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="action" value="send_code">
-                <button type="submit" id="resendBtn" class="resend-link"
-                        data-wait="<?= (int)$pending['resend_in'] ?>">Send a new code</button>
             </form>
 
         <?php endif; ?>
@@ -317,24 +314,36 @@ try {
 </div>
 
 <script>
-    // Count down the resend delay (the server enforces it as well)
     (function () {
+        // Count down the resend delay (the server enforces it as well)
         var btn = document.getElementById('resendBtn');
-        if (!btn) { return; }
-        var seconds = parseInt(btn.getAttribute('data-wait'), 10) || 0;
-        if (seconds <= 0) { return; }
-        var label = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = label + ' (' + seconds + 's)';
-        var timer = setInterval(function () {
-            seconds--;
-            if (seconds <= 0) {
-                clearInterval(timer);
-                btn.disabled = false;
-                btn.textContent = label;
-            } else {
+        if (btn) {
+            var seconds = parseInt(btn.getAttribute('data-wait'), 10) || 0;
+            var label = btn.textContent;
+            if (seconds > 0) {
+                btn.disabled = true;
                 btn.textContent = label + ' (' + seconds + 's)';
+                var timer = setInterval(function () {
+                    seconds--;
+                    if (seconds <= 0) {
+                        clearInterval(timer);
+                        btn.disabled = false;
+                        btn.textContent = label;
+                    } else {
+                        btn.textContent = label + ' (' + seconds + 's)';
+                    }
+                }, 1000);
             }
-        }, 1000);
+        }
+
+        // Show / hide both password boxes
+        var toggle = document.getElementById('showPass');
+        if (toggle) {
+            toggle.addEventListener('change', function () {
+                var type = toggle.checked ? 'text' : 'password';
+                document.getElementById('new_password').type = type;
+                document.getElementById('confirm_password').type = type;
+            });
+        }
     })();
 </script>

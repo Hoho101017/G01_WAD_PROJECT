@@ -280,8 +280,8 @@ if ($userRole === 'admin') {
     <?php endif; ?>
 
     <!-- Profile Page CSS -->
-     <?php if (in_array($page, ['profile', 'edit_profile'], true)): ?>
-        <link rel="stylesheet" href="assets/css/profile.css?v=1">
+     <?php if (in_array($page, ['profile', 'edit_profile', 'change_password'], true)): ?>
+        <link rel="stylesheet" href="assets/css/profile.css?v=2">
     <?php endif; ?>
 
 </head>

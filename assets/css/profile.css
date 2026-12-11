@@ -167,3 +167,16 @@
     cursor: pointer;
 }
 .resend-link:disabled { color: #64748B; text-decoration: none; cursor: not-allowed; }
+
+/* Change password: code row + show-password toggle */
+.code-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.code-row .otp-input { flex: 1 1 150px; width: auto; }
+.code-row .profile-btn {
+    width: auto;
+    max-width: none;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 10px 16px;
+    font-size: 15px;
+}
+.show-pass { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 0.95rem; cursor: pointer; }
