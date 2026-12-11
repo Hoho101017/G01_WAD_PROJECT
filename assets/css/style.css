@@ -90,6 +90,14 @@ main {
     box-shadow: none;
 }
 
+.booking-profile-picture {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #BAE6FD;
+}
+
 .floating-btn {
     position: fixed;
     bottom: 24px;

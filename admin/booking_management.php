@@ -582,6 +582,7 @@ $bookingsQuery = "
         b.SERVICE_ID,
         b.BOOKING_STATUS,
         rm.CUSTOMER_NAME,
+        mpi.FILE_PATH AS CUSTOMER_PHOTO,
         cs.SERVICE_TYPE,
         b.BOOKING_DATE,
         b.SERVICE_DATE,
@@ -593,6 +594,8 @@ $bookingsQuery = "
     FROM booking AS b
     LEFT JOIN registered_member AS rm
         ON b.CUSTOMER_ID = rm.CUSTOMER_ID
+    LEFT JOIN member_profile_image AS mpi
+        ON mpi.CUSTOMER_ID = rm.CUSTOMER_ID
     LEFT JOIN cleaning_service AS cs
         ON b.SERVICE_ID = cs.SERVICE_ID
     LEFT JOIN (
@@ -687,6 +690,7 @@ $timeSlots = [
             <tr class="text-center">
                 <th scope="col">Booking ID</th>
                 <th scope="col">Customer</th>
+                <th scope="col">Profile Picture</th>
                 <th scope="col">Service</th>
                 <th scope="col">Booked On</th>
                 <th scope="col">Service Date</th>
@@ -700,7 +704,7 @@ $timeSlots = [
         <tbody>
             <?php if (empty($bookings)): ?>
                 <tr>
-                    <td colspan="10" class="text-center">No bookings found.</td>
+                    <td colspan="11" class="text-center">No bookings found.</td>
                 </tr>
             <?php else: ?>
                 <?php foreach ($bookings as $booking): ?>
@@ -716,6 +720,29 @@ $timeSlots = [
                     <tr>
                         <td class="text-center"><?php echo $bookingId; ?></td>
                         <td><?php echo $escapeHtml($booking['CUSTOMER_NAME'] ?? ''); ?></td>
+                        <td class="text-center">
+                            <?php
+                            $customerPhoto = ltrim(
+                                (string)($booking['CUSTOMER_PHOTO'] ?? ''),
+                                '/'
+                            );
+                            $customerPhotoFile = dirname(__DIR__)
+                                . DIRECTORY_SEPARATOR
+                                . str_replace('/', DIRECTORY_SEPARATOR, $customerPhoto);
+                            $hasCustomerPhoto = $customerPhoto !== ''
+                                && strpos($customerPhoto, 'uploads/profile/') === 0
+                                && is_file($customerPhotoFile);
+                            ?>
+                            <?php if ($hasCustomerPhoto): ?>
+                                <img
+                                    class="booking-profile-picture"
+                                    src="<?php echo $escapeHtml($customerPhoto); ?>"
+                                    alt="Profile picture of <?php echo $escapeHtml($booking['CUSTOMER_NAME'] ?? 'customer'); ?>"
+                                    loading="lazy">
+                            <?php else: ?>
+                                <span class="text-muted">No photo</span>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <?php
                             echo $escapeHtml(
