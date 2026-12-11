@@ -1,13 +1,10 @@
 <?php
-// admin/members.php
-// Loaded through index.php?page=members (index.php supplies the header and footer).
-// Query string: search=<text>  p=<page number>   ("page" is already used by index.php for routing)
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Admin access (same guard as reports.php)
+// Admin access
 if (empty($_SESSION['admin_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
     http_response_code(403);
     exit('Access denied.');
@@ -17,15 +14,10 @@ require_once __DIR__ . '/../includes/db_connect.php';
 
 const MEMBERS_PER_PAGE = 10;
 
-// TODO: fill in the dashboard route name used by index.php (the value after "page=").
-// The "Back to Dashboard" button at the bottom of this page uses it.
+// The "Back to Dashboard" button call
 $dashboardRoute = 'dashboard';
 
-/* ------------------------------------------------------------------
- * One data function: search + paging live behind it.
- * Returns ['rows', 'total', 'pages', 'page', 'perPage'].
- * CUSTOMER_PASSWORD is deliberately never selected.
- * ------------------------------------------------------------------ */
+
 function fetchMemberPage(mysqli $conn, string $search, int $page, int $perPage = MEMBERS_PER_PAGE): array
 {
     $where = '';
@@ -55,8 +47,14 @@ function fetchMemberPage(mysqli $conn, string $search, int $page, int $perPage =
 
     // Rows for this page
     $stmt = $conn->prepare("
-        SELECT CUSTOMER_ID, CUSTOMER_NAME, CUSTOMER_PHONE, CUSTOMER_ADDRESS,
-               CUSTOMER_EMAIL, CUSTOMER_GENDER, CUSTOMER_DOB
+        SELECT 
+        CUSTOMER_ID, 
+        CUSTOMER_NAME, 
+        CUSTOMER_PHONE, 
+        CUSTOMER_ADDRESS,
+        CUSTOMER_EMAIL, 
+        CUSTOMER_GENDER, 
+        CUSTOMER_DOB
         FROM registered_member
         $where
         ORDER BY CUSTOMER_ID ASC
@@ -76,15 +74,12 @@ function fetchMemberPage(mysqli $conn, string $search, int $page, int $perPage =
     ];
 }
 
-/* ------------------------------------------------------------------
- * Small view helpers
- * ------------------------------------------------------------------ */
 function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-// Optional fields (address, gender, DOB) may be empty
+// Optional fields (address, gender, DOB) is nullable
 function orDash($value): string
 {
     $value = trim((string) ($value ?? ''));
@@ -103,9 +98,9 @@ function membersUrl(string $search, int $page): string
     return 'index.php?' . http_build_query($query);
 }
 
-/* ------------------------------------------------------------------
- * Request handling
- * ------------------------------------------------------------------ */
+// ---------------------
+// Request handling
+// ---------------------
 $search = trim((string) ($_GET['search'] ?? ''));
 $result = fetchMemberPage($conn, $search, (int) ($_GET['p'] ?? 1));
 
@@ -123,7 +118,6 @@ $lastNumber  = min($pages, $page + 2);
 ?>
 
 <style>
-    /* Colours come from style.css variables (--primary-color, --light-blue, ...) */
 
     .mem-wrap {
         width: 100%;
@@ -280,7 +274,7 @@ $lastNumber  = min($pages, $page + 2);
                             <td><?= orDash($m['CUSTOMER_GENDER']) ?></td>
                             <td>
                                 <?= !empty($m['CUSTOMER_DOB'])
-                                    ? e(date('d M Y', strtotime($m['CUSTOMER_DOB'])))
+                                    ? e(date('d-m-Y', strtotime($m['CUSTOMER_DOB'])))
                                     : '-' ?>
                             </td>
                         </tr>

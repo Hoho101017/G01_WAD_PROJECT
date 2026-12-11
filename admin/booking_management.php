@@ -22,6 +22,8 @@ if (
 
 require_once __DIR__ . '/../includes/db_connect.php';
 
+$dashboardRoute= 'dashboard';
+
 if (empty($_SESSION['booking_management_csrf'])) {
     $_SESSION['booking_management_csrf'] = bin2hex(random_bytes(32));
 }
@@ -610,6 +612,10 @@ $timeSlots = [
             <?php endif; ?>
         </tbody>
     </table>
+    <!-- Back to dashboard -->
+    <div class="mt-4">
+        <a href="index.php?page=<?= e($dashboardRoute) ?>" class="btn-secondary-rounded">Back to Dashboard</a>
+    </div>
 </div>
 
 <?php foreach ($bookings as $booking): ?>
