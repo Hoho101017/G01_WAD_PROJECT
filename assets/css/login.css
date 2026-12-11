@@ -40,3 +40,22 @@
     margin-bottom: 20px;
     text-align: center;
 }
+
+.loginCard {
+    width: 100%;
+    max-width: 400px;
+    margin: 20px auto;
+    box-sizing: border-box;
+}
+
+.loginCard label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.loginCard input[type="email"],
+.loginCard input[type="password"] {
+    width: 100%;
+    margin-bottom: 18px;
+    box-sizing: border-box;
+}

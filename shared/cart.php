@@ -1,9 +1,8 @@
-
 <?php
 
 //UI-05
 
-// Start Session
+// Start session
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -34,8 +33,7 @@ $timeSlots = [
 $serviceTypes = [
     'R' => 'Regular Cleaning',
     'D' => 'Deep Cleaning',
-    'M' => 'Move-in / Move-out Cleaning',
-    'C' => 'Customized Cleaning'
+    'M' => 'Move-in / Move-out Cleaning'
 ];
 
 // Redirect Link (index.php already printed the header, so JavaScript is used)
@@ -50,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Retrieve Form Data
     $action = $_POST['action'] ?? '';
 
-    // Select Cart Records To Checkout
+    // Select cart records to checkout (at least one item must be selected)
     if ($action === 'checkout') {
 
         $selectedItems = $_POST['selected_items'] ?? [];
@@ -62,14 +60,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } else {
 
-            // Remove Duplicate and Invalid Item IDs
+            // Remove accidental duplicate and invalid item IDs
             $selectedItems = array_unique(
                 array_filter($selectedItems, function ($item) {
                     return is_string($item) || is_numeric($item);
                 })
             );
 
-            // Member Cart Checkout
+            // Member cart checkout
+            // Only member can checkout their own cart items
+            // Validate the selected item IDs against the database
             if ($customerId > 0) {
 
                 $selectedItems = array_unique(
@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $validItems = [];
 
-                // Check Whether Selected Items Belong To The Customer
+                // Check whether selected items belong to the customer
                 $checkStmt = $conn->prepare("
                     SELECT ITEM_ID
                     FROM member_cart
@@ -104,23 +104,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $checkStmt->close();
 
-                // Save Selected Cart Items For Checkout
+                // Save selected cart items for checkout
                 if (count($validItems) === count($selectedItems) && !empty($validItems)) {
 
                     $_SESSION['checkout_item_ids'] = array_values($validItems);
 
-                    // Save Selected Cart Item Quantities For Checkout
+                    // Save selected cart item quantities for checkout
                     $_SESSION['checkout_item_quantities'] = [];
 
                     foreach ($validItems as $itemId) {
 
+                        //Default quantity is 1 if no increment has been made
                         $qty = $_SESSION['cart_quantities'][$itemId] ?? 1;
 
+                        //Minimum quantity is 1 and maximum quantity is 10
                         $_SESSION['checkout_item_quantities'][$itemId] =
                             max(1, min(10, (int) $qty));
                     }
 
-                    // Redirect To Checkout Page
+                    // Redirect to checkout page
                     $redirect = 'index.php?page=checkout';
 
                 } else {
@@ -130,7 +132,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } else {
 
-                // Guest Cart Checkout
+                // Public user cart checkout
+                // Public user can select cart items but cannot make payment 
                 $guestCheckoutItems = [];
                 $validGuestItems = true;
 
