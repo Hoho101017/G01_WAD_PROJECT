@@ -141,38 +141,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 foreach ($selectedItems as $cartKey) {
 
-                    // Validate Guest Cart Key
+                    // Validate that the guest cart key matches 'guest_<digits>' and stop if invalid
+                    // Regular Expression (regex) pattern is used to check that a text string follows the exact format 
+                    // guest_ followed by digits (like guest_0, guest_1, or guest_2)
                     if (!preg_match('/^guest_(\d+)$/', (string) $cartKey, $matches)) {
                         $validGuestItems = false;
                         break;
                     }
 
+                    /* Extract the numeric index from the regex group (\d+) (for example, '2' from 'guest_2') 
+                       and converts it to a clean integer (2) */
+                    // Verify the item exists in the session cart
                     $index = (int) $matches[1];
 
+                    //Checks whether that exact index exists inside the public user's active session cart array
                     if (!isset($_SESSION['booking_cart'][$index])) {
                         $validGuestItems = false;
                         break;
                     }
 
-                    // Retrieve Selected Guest Cart Item
+                    // Retrieve selected guest cart item
                     $bookingData = $_SESSION['booking_cart'][$index];
-
                     $qty = $_SESSION['cart_quantities'][$cartKey] ?? 1;
-
                     $bookingData['qty'] = max(1, min(10, (int) $qty));
-
                     $guestCheckoutItems[] = $bookingData;
                 }
 
-                // Save Selected Guest Cart Items For Checkout
+                // Save selected public user's cart items for checkout
                 if ($validGuestItems && !empty($guestCheckoutItems)) {
 
                     $_SESSION['guest_checkout_items'] = $guestCheckoutItems;
 
-                    // Remember That Guest Wants To Continue Checkout
+                    // Remember that public user wants to continue checkout
                     $_SESSION['continue_to_checkout'] = true;
 
-                    // Redirect Guest To Login Page
+                    // Redirect public users to login page
+                    // Public users must log in first before proceeding to checkout
                     $redirect = 'index.php?page=login';
 
                 } else {
@@ -182,9 +186,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+    //If the action is not checkout, it will be plus, minus, remove, or edit
     } else {
 
-        // Retrieve Cart Key
+        // Retrieve cart key
         $cartKey = $_POST['cart_key'] ?? '';
 
         // Member Cart Actions
@@ -192,7 +197,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $itemId = isset($_POST['item_id']) ? (int) $_POST['item_id'] : 0;
 
-            // Validate Cart Item
+            // Validate cart item
             $checkStmt = $conn->prepare("
                 SELECT ITEM_ID, SERVICE_ID
                 FROM member_cart
@@ -207,25 +212,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($cartItem) {
 
-                // Quantity Starts At 1
+                // Default quantity starts at 1
                 $qty = (int) ($_SESSION['cart_quantities'][$itemId] ?? 1);
 
-                // Increase Quantity
-                if ($action === 'plus' && $qty < 10) {
+                // Increase quantity
+                if ($action === 'plus' && $qty < 10) { //max quantity is 10
                     $_SESSION['cart_quantities'][$itemId] = $qty + 1;
                 }
 
-                // Decrease Quantity
-                if ($action === 'minus' && $qty > 1) {
+                // Decrease quantity
+                if ($action === 'minus' && $qty > 1) { //min quantity is 1
                     $_SESSION['cart_quantities'][$itemId] = $qty - 1;
                 }
 
-                // Remove or Edit Item
+                // Remove or edit item, and sync in the database (Database storage for members only)
                 if ($action === 'remove' || $action === 'edit') {
 
                     $serviceId = (int) $cartItem['SERVICE_ID'];
 
-                    // Remove Item From Cart
+                    // Remove item from cart
                     $deleteStmt = $conn->prepare("
                         DELETE FROM member_cart
                         WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
@@ -235,11 +240,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $deleteStmt->execute();
                     $deleteStmt->close();
 
-                    // Remove Saved Quantity
+                    // Remove saved quantity
                     unset($_SESSION['cart_quantities'][$itemId]);
 
-                    // Edit Goes Back To Booking Page
-                    if ($action === 'edit') {
+                    // Edit goes back to booking page with records saved
+                    if ($action === 'edit'){ 
                         $redirect = 'index.php?page=booking&service_id=' . $serviceId;
                     }
                 }
@@ -254,7 +259,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if (isset($_SESSION['booking_cart'][$index])) {
 
-                    // Quantity Starts At 1
+                    // Default quantity starts at 1
                     $qty = (int) ($_SESSION['cart_quantities'][$cartKey] ?? 1);
 
                     // Increase Quantity
@@ -278,9 +283,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         // Remove Saved Quantity
                         unset($_SESSION['cart_quantities'][$cartKey]);
 
-                        // Do Not Reindex Guest Cart
-                        // This Keeps The Remaining Cart Quantities Correct
-
                         // Edit Goes Back To Booking Page
                         if ($action === 'edit') {
                             $redirect = 'index.php?page=booking&service_id=' . $serviceId;
@@ -292,7 +294,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Retrieve Cart Items
+// Retrieve cart items
 $cartItems = [];
 
 // Retrieve Cart Items From Database
@@ -324,17 +326,17 @@ if ($isMember) {
 
     while ($row = $result->fetch_assoc()) {
 
-        // Retrieve Service Name
+        // Retrieve service name
         $row['service_name'] = $serviceTypes[$row['SERVICE_TYPE']]
             ?? $row['SERVICE_DESCRIPTION'];
 
-        // Retrieve Quantity
+        // Retrieve quantity
         $row['qty'] = max(
             1,
             min(10, (int) ($_SESSION['cart_quantities'][$row['ITEM_ID']] ?? 1))
         );
 
-        // Cart Key
+        // Cart key
         $row['cart_key'] = (string) $row['ITEM_ID'];
 
         $cartItems[] = $row;
@@ -344,7 +346,7 @@ if ($isMember) {
 
 } else {
 
-    // Retrieve Cart Items From Guest Session
+    // Retrieve cart items from public user session (For public users)
     foreach ($_SESSION['booking_cart'] as $index => $bookingData) {
 
         $serviceId = (int) ($bookingData['service_id'] ?? 0);
@@ -366,21 +368,21 @@ if ($isMember) {
             continue;
         }
 
-        // Retrieve Guest Cart Key
+        // Retrieve public user's cart key (guest_<index>) for session storage
         $cartKey = 'guest_' . $index;
 
-        // Retrieve Service Name
+        // Retrieve service name
         $serviceName = $serviceTypes[$service['SERVICE_TYPE']]
             ?? $service['SERVICE_DESCRIPTION']
             ?? ($bookingData['service_name'] ?? 'Housekeeping Service');
 
-        // Retrieve Quantity
+        // Retrieve quantity
         $qty = max(
             1,
             min(10, (int) ($_SESSION['cart_quantities'][$cartKey] ?? 1))
         );
 
-        // Prepare Guest Cart Item
+        // Prepare public user cart item
         $cartItems[] = [
             'ITEM_ID' => $cartKey,
             'SERVICE_ID' => $serviceId,
@@ -398,7 +400,7 @@ if ($isMember) {
     }
 }
 
-// Calculate Total
+// Calculate total
 $total = 0;
 
 foreach ($cartItems as $item) {
@@ -428,6 +430,7 @@ foreach ($cartItems as $item) {
         </div>
     <?php endif; ?>
 
+    <!-- NO ITEMS IN CART -->
     <?php if (count($cartItems) === 0): ?>
 
         <!-- EMPTY CART -->
@@ -436,9 +439,10 @@ foreach ($cartItems as $item) {
             <p class="text-muted">You have not added any housekeeping service yet.</p>
             <div>
                 <a href="index.php?page=services" class="btn btn-primary px-4">Browse Services</a>
-            </div>
+            </div> 
         </div>
 
+    <!--ITEMS IN CART -->
     <?php else: ?>
 
         <div class="row g-4">
@@ -613,40 +617,3 @@ foreach ($cartItems as $item) {
 </div>
 
 <?php endif; ?>
-
-<!--Calculate total price-->
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    const checkboxes = document.querySelectorAll('.cart-checkbox');
-    const totalDisplay = document.getElementById('cartTotal');
-
-    function updateTotal() {
-
-        let total = 0;
-
-        checkboxes.forEach(function (checkbox) {
-
-            if (checkbox.checked) {
-
-                const price = parseFloat(checkbox.dataset.price) || 0;
-                const qty = parseInt(checkbox.dataset.qty) || 1;
-
-                total += price * qty;
-            }
-
-        });
-
-        if (totalDisplay) {
-            totalDisplay.textContent = 'RM ' + total.toFixed(2);
-        }
-    }
-
-    checkboxes.forEach(function (checkbox) {
-        checkbox.addEventListener('change', updateTotal);
-    });
-
-    updateTotal();
-
-});
-</script>

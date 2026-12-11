@@ -366,7 +366,15 @@ if ($userRole === 'admin') {
         <script src="assets/js/bookings-week-chart.js"></script>
     <?php endif; ?>
 
+    <!--Javascript for cart page-->
+    <?php if ($page === 'cart'): ?>
+        <script src="assets/js/cart_total_price.js"></script>
+    <?php endif; ?>
 
+    <!--Javascript for services page-->
+    <?php if ($page === 'services'): ?>
+        <script src="assets/js/services_function.js"></script>
+    <?php endif; ?>
 
 </body>
 
