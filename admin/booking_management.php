@@ -241,12 +241,12 @@ if (
             $transactionStarted = true;
 
             $bookingCheck = $conn->prepare(
-                'SELECT SERVICE_DATE FROM booking WHERE BOOKING_ID = ? FOR UPDATE'
+                'SELECT BOOKING_STATUS FROM booking WHERE BOOKING_ID = ? FOR UPDATE'
             );
             $bookingCheck->bind_param('i', $bookingId);
             $bookingCheck->execute();
-            $existingServiceDate = null;
-            $bookingCheck->bind_result($existingServiceDate);
+            $existingBookingStatus = null;
+            $bookingCheck->bind_result($existingBookingStatus);
             $bookingExists = $bookingCheck->fetch();
             $bookingCheck->close();
 
@@ -255,13 +255,10 @@ if (
                 $transactionStarted = false;
                 $redirectWithMessage('That booking no longer exists.');
             }
-            if (
-                $existingServiceDate !== null
-                && $existingServiceDate < date('Y-m-d')
-            ) {
+            if ($existingBookingStatus !== 'confirmed') {
                 $conn->rollback();
                 $transactionStarted = false;
-                $redirectWithMessage('Past bookings cannot be edited.');
+                $redirectWithMessage('Completed/Cancelled bookings cannot be edited.');
             }
 
             $updateBooking = $conn->prepare(
@@ -312,12 +309,25 @@ if (
             $transactionStarted = true;
 
             $bookingCheck = $conn->prepare(
-                'SELECT SERVICE_DATE FROM booking WHERE BOOKING_ID = ? FOR UPDATE'
+                'SELECT b.BOOKING_STATUS, cs.SERVICE_PRICE, p.PAYMENT_METHOD
+                 FROM booking AS b
+                 INNER JOIN cleaning_service AS cs
+                     ON cs.SERVICE_ID = b.SERVICE_ID
+                 INNER JOIN payment AS p
+                     ON p.PAYMENT_ID = b.PAYMENT_ID
+                 WHERE b.BOOKING_ID = ?
+                 FOR UPDATE'
             );
             $bookingCheck->bind_param('i', $bookingId);
             $bookingCheck->execute();
-            $existingServiceDate = null;
-            $bookingCheck->bind_result($existingServiceDate);
+            $existingBookingStatus = null;
+            $bookingPrice = null;
+            $paymentMethod = null;
+            $bookingCheck->bind_result(
+                $existingBookingStatus,
+                $bookingPrice,
+                $paymentMethod
+            );
             $bookingExists = $bookingCheck->fetch();
             $bookingCheck->close();
 
@@ -326,31 +336,95 @@ if (
                 $transactionStarted = false;
                 $redirectWithMessage('That booking no longer exists.');
             }
-            if (
-                $existingServiceDate !== null
-                && $existingServiceDate < date('Y-m-d')
-            ) {
+            if ($existingBookingStatus !== 'confirmed') {
                 $conn->rollback();
                 $transactionStarted = false;
-                $redirectWithMessage('Past bookings cannot be cancelled.');
+                $redirectWithMessage('Completed or already cancelled bookings cannot be cancelled.');
             }
 
-            $deleteReceipts = $conn->prepare(
-                'DELETE r
-                 FROM receipt AS r
-                 INNER JOIN payment AS p ON r.PAYMENT_ID = p.PAYMENT_ID
-                 WHERE p.BOOKING_ID = ?'
-            );
-            $deleteReceipts->bind_param('i', $bookingId);
-            $deleteReceipts->execute();
-            $deleteReceipts->close();
+            if ($bookingPrice === null || !is_numeric($bookingPrice) || (float)$bookingPrice < 0) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage('The booking has no valid service price, so its refund could not be recorded.');
+            }
 
-            $deletePayments = $conn->prepare(
-                'DELETE FROM payment WHERE BOOKING_ID = ?'
+            $refundCheck = $conn->prepare(
+                'SELECT PAYMENT_ID
+                 FROM payment
+                 WHERE REFUND_BOOKING_ID = ?
+                 LIMIT 1
+                 FOR UPDATE'
             );
-            $deletePayments->bind_param('i', $bookingId);
-            $deletePayments->execute();
-            $deletePayments->close();
+            $refundCheck->bind_param('i', $bookingId);
+            $refundCheck->execute();
+            $existingRefundPaymentId = null;
+            $refundCheck->bind_result($existingRefundPaymentId);
+            $hasExistingRefund = $refundCheck->fetch();
+            $refundCheck->close();
+
+            if ($hasExistingRefund) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage('A refund has already been recorded for this booking.');
+            }
+
+            $nextPaymentResult = $conn->query(
+                'SELECT COALESCE(MAX(PAYMENT_ID), 0) + 1 AS next_id
+                 FROM payment
+                 FOR UPDATE'
+            );
+            $refundPaymentId = (int)$nextPaymentResult->fetch_assoc()['next_id'];
+            $nextPaymentResult->free();
+
+            $nextReceiptResult = $conn->query(
+                'SELECT COALESCE(MAX(RECEIPT_ID), 0) + 1 AS next_id
+                 FROM receipt
+                 FOR UPDATE'
+            );
+            $refundReceiptId = (int)$nextReceiptResult->fetch_assoc()['next_id'];
+            $nextReceiptResult->free();
+
+            if (
+                $refundPaymentId < 1
+                || $refundPaymentId > 2147483647
+                || $refundReceiptId < 1
+                || $refundReceiptId > 2147483647
+            ) {
+                throw new RuntimeException('No payment or receipt IDs are available.');
+            }
+
+            $refundAmount = -(float)$bookingPrice;
+            $paymentDateTime = date('Y-m-d H:i:s');
+            $insertRefundPayment = $conn->prepare(
+                'INSERT INTO payment
+                    (PAYMENT_ID, REFUND_BOOKING_ID, PAYMENT_METHOD,
+                     PAYMENT_AMOUNT, PAYMENT_DATETIME)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $insertRefundPayment->bind_param(
+                'iisds',
+                $refundPaymentId,
+                $bookingId,
+                $paymentMethod,
+                $refundAmount,
+                $paymentDateTime
+            );
+            $insertRefundPayment->execute();
+            $insertRefundPayment->close();
+
+            $companyName = 'Madam Housekeeping Company';
+            $insertRefundReceipt = $conn->prepare(
+                'INSERT INTO receipt (RECEIPT_ID, PAYMENT_ID, COMPANY_NAME)
+                 VALUES (?, ?, ?)'
+            );
+            $insertRefundReceipt->bind_param(
+                'iis',
+                $refundReceiptId,
+                $refundPaymentId,
+                $companyName
+            );
+            $insertRefundReceipt->execute();
+            $insertRefundReceipt->close();
 
             $deleteAssignments = $conn->prepare(
                 'DELETE FROM assignment WHERE BOOKING_ID = ?'
@@ -359,17 +433,23 @@ if (
             $deleteAssignments->execute();
             $deleteAssignments->close();
 
-            $deleteBooking = $conn->prepare(
-                'DELETE FROM booking WHERE BOOKING_ID = ?'
+            $cancelBooking = $conn->prepare(
+                'UPDATE booking
+                 SET BOOKING_STATUS = \'cancelled\'
+                 WHERE BOOKING_ID = ? AND BOOKING_STATUS = \'confirmed\''
             );
-            $deleteBooking->bind_param('i', $bookingId);
-            $deleteBooking->execute();
-            $deleteBooking->close();
+            $cancelBooking->bind_param('i', $bookingId);
+            $cancelBooking->execute();
+            if ($cancelBooking->affected_rows !== 1) {
+                $cancelBooking->close();
+                throw new RuntimeException('The booking status changed before cancellation completed.');
+            }
+            $cancelBooking->close();
 
             $conn->commit();
             $transactionStarted = false;
             $redirectWithMessage(
-                'Booking and related records cancelled successfully.',
+                'Booking cancelled and refund recorded successfully.',
                 'success'
             );
         }
@@ -405,6 +485,7 @@ $bookingsQuery = "
         b.BOOKING_ID,
         b.CUSTOMER_ID,
         b.SERVICE_ID,
+        b.BOOKING_STATUS,
         rm.CUSTOMER_NAME,
         cs.SERVICE_TYPE,
         b.BOOKING_DATE,
@@ -531,8 +612,7 @@ $timeSlots = [
                     <?php
                     $bookingId = (int)$booking['BOOKING_ID'];
                     $serviceType = $booking['SERVICE_TYPE'] ?? '';
-                    $isPastBooking = !empty($booking['SERVICE_DATE'])
-                        && $booking['SERVICE_DATE'] < $today;
+                    $canManageBooking = ($booking['BOOKING_STATUS'] ?? '') === 'confirmed';
                     ?>
                     <tr>
                         <td class="text-center"><?php echo $bookingId; ?></td>
@@ -569,12 +649,12 @@ $timeSlots = [
                         </td>
                         <td>
                             <div class="d-flex flex-wrap justify-content-center gap-2">
-                                <?php if ($isPastBooking): ?>
+                                <?php if (!$canManageBooking): ?>
                                     <button
                                         type="button"
                                         class="btn-secondary-rounded"
                                         disabled
-                                        title="Actions are unavailable for past bookings.">
+                                        title="Completed/Cancelled bookings cannot be edited.">
                                         Edit
                                     </button>
                                 <?php else: ?>
@@ -586,12 +666,12 @@ $timeSlots = [
                                         Edit
                                     </button>
                                 <?php endif; ?>
-                                <?php if ($isPastBooking): ?>
+                                <?php if (!$canManageBooking): ?>
                                     <button
                                         type="button"
                                         class="btn-secondary-rounded"
                                         disabled
-                                        title="Actions are unavailable for past bookings.">
+                                        title="Completed or already cancelled bookings cannot be cancelled.">
                                         Cancel
                                     </button>
                                 <?php else: ?>
@@ -615,11 +695,10 @@ $timeSlots = [
 <?php foreach ($bookings as $booking): ?>
     <?php
     $bookingId = (int)$booking['BOOKING_ID'];
-    $isPastBooking = !empty($booking['SERVICE_DATE'])
-        && $booking['SERVICE_DATE'] < $today;
+    $canManageBooking = ($booking['BOOKING_STATUS'] ?? '') === 'confirmed';
     ?>
 
-    <?php if (!$isPastBooking): ?>
+    <?php if ($canManageBooking): ?>
         <div
             class="modal fade"
             id="editBooking<?php echo $bookingId; ?>"
