@@ -1,3 +1,4 @@
+
 <?php
 
 //UI-05
@@ -92,37 +93,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
                 ");
 
-                foreach ($selectedItems as $itemId) {
+                if ($checkStmt) {
 
-                    $checkStmt->bind_param("is", $itemId, $customerId);
-                    $checkStmt->execute();
+                    foreach ($selectedItems as $itemId) {
 
-                    $result = $checkStmt->get_result();
+                        $checkStmt->bind_param("is", $itemId, $customerId);
+                        $checkStmt->execute();
 
-                    if ($result->num_rows > 0) {
-                        $validItems[] = $itemId;
+                        $result = $checkStmt->get_result();
+
+                        if ($result->num_rows > 0) {
+                            $validItems[] = $itemId;
+                        }
                     }
-                }
 
-                $checkStmt->close();
+                    $checkStmt->close();
+                }
 
                 // Save selected cart items for checkout
                 if (count($validItems) === count($selectedItems) && !empty($validItems)) {
 
                     $_SESSION['checkout_item_ids'] = array_values($validItems);
 
-                    // Save selected cart item quantities for checkout
-                    $_SESSION['checkout_item_quantities'] = [];
-
-                    foreach ($validItems as $itemId) {
-
-                        //Default quantity is 1 if no increment has been made
-                        $qty = $_SESSION['cart_quantities'][$itemId] ?? 1;
-
-                        //Minimum quantity is 1 and maximum quantity is 10
-                        $_SESSION['checkout_item_quantities'][$itemId] =
-                            max(1, min(10, (int) $qty));
-                    }
+                    // Each selected cart record represents one booking.
+                    unset($_SESSION['checkout_item_quantities']);
 
                     // Redirect to checkout page
                     $redirect = 'index.php?page=checkout';
@@ -135,35 +129,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
 
                 // Public user cart checkout
-                // Public user can select cart items but cannot make payment 
+                // Public user can select cart items but cannot make payment
                 $guestCheckoutItems = [];
                 $validGuestItems = true;
 
                 foreach ($selectedItems as $cartKey) {
 
-                    // Validate that the guest cart key matches 'guest_<digits>' and stop if invalid
-                    // Regular Expression (regex) pattern is used to check that a text string follows the exact format 
-                    // guest_ followed by digits (like guest_0, guest_1, or guest_2)
+                    // Validate the cart key and stop if invalid
                     if (!preg_match('/^guest_(\d+)$/', (string) $cartKey, $matches)) {
                         $validGuestItems = false;
                         break;
                     }
 
-                    /* Extract the numeric index from the regex group (\d+) (for example, '2' from 'guest_2') 
-                       and converts it to a clean integer (2) */
-                    // Verify the item exists in the session cart
+                    // Extract the numeric index from the regex group
                     $index = (int) $matches[1];
 
-                    //Checks whether that exact index exists inside the public user's active session cart array
-                    if (!isset($_SESSION['booking_cart'][$index])) {
+                    // Verify the item exists in the session cart
+                    if (!array_key_exists($index, $_SESSION['booking_cart'])) {
                         $validGuestItems = false;
                         break;
                     }
 
                     // Retrieve selected guest cart item
                     $bookingData = $_SESSION['booking_cart'][$index];
-                    $qty = $_SESSION['cart_quantities'][$cartKey] ?? 1;
-                    $bookingData['qty'] = max(1, min(10, (int) $qty));
+
+                    // Each selected cart record represents one booking.
+                    unset($bookingData['qty']);
+
                     $guestCheckoutItems[] = $bookingData;
                 }
 
@@ -196,56 +188,161 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($isMember) {
 
             $itemId = isset($_POST['item_id']) ? (int) $_POST['item_id'] : 0;
+            $serviceId = isset($_POST['service_id']) ? (int) $_POST['service_id'] : 0;
 
-            // Validate cart item
-            $checkStmt = $conn->prepare("
-                SELECT ITEM_ID, SERVICE_ID
-                FROM member_cart
-                WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
-            ");
+            // Increase or decrease the number of bookings for the same SERVICE_ID
+            if ($action === 'plus' || $action === 'minus') {
 
-            $checkStmt->bind_param("is", $itemId, $customerId);
-            $checkStmt->execute();
+                // Retrieve all bookings for the same service
+                $groupStmt = $conn->prepare("
+                    SELECT *
+                    FROM member_cart
+                    WHERE CUSTOMER_ID = ? AND SERVICE_ID = ?
+                    ORDER BY TEMP_SERVICE_DATE DESC, ITEM_ID DESC
+                ");
 
-            $cartItem = $checkStmt->get_result()->fetch_assoc();
-            $checkStmt->close();
+                if ($groupStmt) {
 
-            if ($cartItem) {
+                    $groupStmt->bind_param("si", $customerId, $serviceId);
+                    $groupStmt->execute();
 
-                // Default quantity starts at 1
-                $qty = (int) ($_SESSION['cart_quantities'][$itemId] ?? 1);
+                    $groupResult = $groupStmt->get_result();
+                    $groupBookings = [];
 
-                // Increase quantity
-                if ($action === 'plus' && $qty < 10) { //max quantity is 10
-                    $_SESSION['cart_quantities'][$itemId] = $qty + 1;
+                    while ($row = $groupResult->fetch_assoc()) {
+                        $groupBookings[] = $row;
+                    }
+
+                    $groupStmt->close();
+
+                    $qty = count($groupBookings);
+
+                    // Increase quantity
+                    if ($action === 'plus' && $qty < 10 && !empty($groupBookings)) { //max quantity is 10
+
+                        // Use the latest booking as the reference
+                        $latestBooking = $groupBookings[0];
+
+                        // Set the new service date to seven days after the latest booking
+                        $newServiceDate = new DateTime($latestBooking['TEMP_SERVICE_DATE']);
+                        $newServiceDate->modify('+7 days');
+                        $newServiceDate = $newServiceDate->format('Y-m-d');
+
+                        // Insert another actual booking into the database
+                        $insertStmt = $conn->prepare("
+                            INSERT INTO member_cart (
+                                CUSTOMER_ID,
+                                SERVICE_ID,
+                                TEMP_SERVICE_DATE,
+                                TEMP_SERVICE_TIME,
+                                TEMP_SERVICE_ADDRESS,
+                                TEMP_ADDITIONAL_NOTES
+                            )
+                            VALUES (?, ?, ?, ?, ?, ?)
+                        ");
+
+                        if ($insertStmt) {
+
+                            $insertStmt->bind_param(
+                                "sissss",
+                                $customerId,
+                                $serviceId,
+                                $newServiceDate,
+                                $latestBooking['TEMP_SERVICE_TIME'],
+                                $latestBooking['TEMP_SERVICE_ADDRESS'],
+                                $latestBooking['TEMP_ADDITIONAL_NOTES']
+                            );
+
+                            $insertStmt->execute();
+                            $insertStmt->close();
+                        }
+                    }
+
+                    // Decrease quantity
+                    if ($action === 'minus' && $qty > 1) { //min quantity is 1
+
+                        // Remove the latest booking record
+                        $latestBookingId = (int) $groupBookings[0]['ITEM_ID'];
+
+                        $deleteStmt = $conn->prepare("
+                            DELETE FROM member_cart
+                            WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
+                        ");
+
+                        if ($deleteStmt) {
+
+                            $deleteStmt->bind_param("is", $latestBookingId, $customerId);
+                            $deleteStmt->execute();
+                            $deleteStmt->close();
+                        }
+
+                        // Remove saved quantity
+                        unset($_SESSION['cart_quantities'][$latestBookingId]);
+                    }
                 }
 
-                // Decrease quantity
-                if ($action === 'minus' && $qty > 1) { //min quantity is 1
-                    $_SESSION['cart_quantities'][$itemId] = $qty - 1;
+            } else {
+
+                // Validate cart item
+                $checkStmt = $conn->prepare("
+                    SELECT *
+                    FROM member_cart
+                    WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
+                ");
+
+                $cartItem = null;
+
+                if ($checkStmt) {
+
+                    $checkStmt->bind_param("is", $itemId, $customerId);
+                    $checkStmt->execute();
+
+                    $cartItem = $checkStmt->get_result()->fetch_assoc();
+                    $checkStmt->close();
                 }
 
-                // Remove or edit item, and sync in the database (Database storage for members only)
-                if ($action === 'remove' || $action === 'edit') {
+                if ($cartItem) {
 
-                    $serviceId = (int) $cartItem['SERVICE_ID'];
+                    // Remove or edit item, and sync in the database (Database storage for members only)
+                    if ($action === 'remove' || $action === 'edit') {
 
-                    // Remove item from cart
-                    $deleteStmt = $conn->prepare("
-                        DELETE FROM member_cart
-                        WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
-                    ");
+                        $serviceId = (int) $cartItem['SERVICE_ID'];
 
-                    $deleteStmt->bind_param("is", $itemId, $customerId);
-                    $deleteStmt->execute();
-                    $deleteStmt->close();
+                        // Save existing booking details before editing the cart item
+                        if ($action === 'edit') {
 
-                    // Remove saved quantity
-                    unset($_SESSION['cart_quantities'][$itemId]);
+                            $_SESSION['edit_booking_data'] = [
+                                'item_id' => $itemId,
+                                'service_id' => $serviceId,
+                                'service_date' => $cartItem['TEMP_SERVICE_DATE'],
+                                'service_time' => $cartItem['TEMP_SERVICE_TIME'],
+                                'service_address' => $cartItem['TEMP_SERVICE_ADDRESS'],
+                                'additional_notes' => $cartItem['TEMP_ADDITIONAL_NOTES']
+                            ];
 
-                    // Edit goes back to booking page with records saved
-                    if ($action === 'edit'){ 
-                        $redirect = 'index.php?page=booking&service_id=' . $serviceId;
+                            $_SESSION['edit_cart_item_id'] = $itemId;
+
+                            // Edit goes back to booking page with records saved
+                            $redirect = 'index.php?page=booking&service_id=' . $serviceId;
+
+                        } else {
+
+                            // Remove item from cart
+                            $deleteStmt = $conn->prepare("
+                                DELETE FROM member_cart
+                                WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
+                            ");
+
+                            if ($deleteStmt) {
+
+                                $deleteStmt->bind_param("is", $itemId, $customerId);
+                                $deleteStmt->execute();
+                                $deleteStmt->close();
+                            }
+
+                            // Remove saved quantity
+                            unset($_SESSION['cart_quantities'][$itemId]);
+                        }
                     }
                 }
             }
@@ -253,39 +350,109 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
 
             // Guest Cart Actions
-            if (preg_match('/^guest_(\d+)$/', (string) $cartKey, $matches)) {
+            if ($action === 'plus' || $action === 'minus') {
 
-                $index = (int) $matches[1];
+                $serviceId = isset($_POST['service_id']) ? (int) $_POST['service_id'] : 0;
 
-                if (isset($_SESSION['booking_cart'][$index])) {
+                // Retrieve all guest bookings with the same SERVICE_ID
+                $groupBookings = [];
 
-                    // Default quantity starts at 1
-                    $qty = (int) ($_SESSION['cart_quantities'][$cartKey] ?? 1);
+                foreach ($_SESSION['booking_cart'] as $index => $bookingData) {
 
-                    // Increase Quantity
-                    if ($action === 'plus' && $qty < 10) {
-                        $_SESSION['cart_quantities'][$cartKey] = $qty + 1;
+                    if ((int) ($bookingData['service_id'] ?? 0) === $serviceId) {
+
+                        $groupBookings[] = [
+                            'index' => $index,
+                            'booking' => $bookingData
+                        ];
+                    }
+                }
+
+                // Sort bookings by service date, latest first
+                usort($groupBookings, function ($a, $b) {
+
+                    $dateComparison = strcmp(
+                        $b['booking']['service_date'] ?? '',
+                        $a['booking']['service_date'] ?? ''
+                    );
+
+                    if ($dateComparison === 0) {
+                        return $b['index'] <=> $a['index'];
                     }
 
-                    // Decrease Quantity
-                    if ($action === 'minus' && $qty > 1) {
-                        $_SESSION['cart_quantities'][$cartKey] = $qty - 1;
-                    }
+                    return $dateComparison;
+                });
 
-                    // Remove or Edit Item
-                    if ($action === 'remove' || $action === 'edit') {
+                $qty = count($groupBookings);
 
-                        $serviceId = (int) $_SESSION['booking_cart'][$index]['service_id'];
+                // Increase Quantity
+                if ($action === 'plus' && $qty < 10 && !empty($groupBookings)) {
 
-                        // Remove Item From Cart
-                        unset($_SESSION['booking_cart'][$index]);
+                    // Use the latest booking as the reference
+                    $latestBooking = $groupBookings[0]['booking'];
 
-                        // Remove Saved Quantity
-                        unset($_SESSION['cart_quantities'][$cartKey]);
+                    // Set the new service date to seven days after the latest booking
+                    $newServiceDate = new DateTime($latestBooking['service_date']);
+                    $newServiceDate->modify('+7 days');
 
-                        // Edit Goes Back To Booking Page
-                        if ($action === 'edit') {
-                            $redirect = 'index.php?page=booking&service_id=' . $serviceId;
+                    // Copy the existing booking information
+                    $newBooking = $latestBooking;
+                    $newBooking['service_date'] = $newServiceDate->format('Y-m-d');
+
+                    // Add another actual booking into the guest session cart
+                    $nextIndex = empty($_SESSION['booking_cart'])
+                        ? 0
+                        : max(array_keys($_SESSION['booking_cart'])) + 1;
+
+                    $_SESSION['booking_cart'][$nextIndex] = $newBooking;
+                }
+
+                // Decrease Quantity
+                if ($action === 'minus' && $qty > 1) {
+
+                    // Remove the latest booking record
+                    $latestIndex = $groupBookings[0]['index'];
+
+                    unset($_SESSION['booking_cart'][$latestIndex]);
+
+                    // Remove Saved Quantity
+                    unset($_SESSION['cart_quantities']['guest_' . $latestIndex]);
+                }
+
+            } else {
+
+                // Retrieve guest cart item
+                if (preg_match('/^guest_(\d+)$/', (string) $cartKey, $matches)) {
+
+                    $index = (int) $matches[1];
+
+                    if (array_key_exists($index, $_SESSION['booking_cart'])) {
+
+                        // Remove or Edit Item
+                        if ($action === 'remove' || $action === 'edit') {
+
+                            $bookingData = $_SESSION['booking_cart'][$index];
+                            $serviceId = (int) $bookingData['service_id'];
+
+                            // Save existing booking details
+                            if ($action === 'edit') {
+
+                                $_SESSION['edit_booking_data'] = $bookingData;
+                                $_SESSION['edit_booking_data']['cart_key'] = $index;
+
+                                $_SESSION['edit_cart_key'] = $index;
+
+                                // Edit Goes Back To Booking Page
+                                $redirect = 'index.php?page=booking&service_id=' . $serviceId;
+
+                            } else {
+
+                                // Remove Item From Cart
+                                unset($_SESSION['booking_cart'][$index]);
+
+                                // Remove Saved Quantity
+                                unset($_SESSION['cart_quantities'][$cartKey]);
+                            }
                         }
                     }
                 }
@@ -315,7 +482,7 @@ if ($isMember) {
         INNER JOIN cleaning_service cs
             ON mc.SERVICE_ID = cs.SERVICE_ID
         WHERE mc.CUSTOMER_ID = ?
-        ORDER BY mc.ITEM_ID DESC
+        ORDER BY mc.SERVICE_ID ASC, mc.TEMP_SERVICE_DATE ASC, mc.ITEM_ID ASC
     ";
 
     $stmt = $conn->prepare($sql);
@@ -330,11 +497,8 @@ if ($isMember) {
         $row['service_name'] = $serviceTypes[$row['SERVICE_TYPE']]
             ?? $row['SERVICE_DESCRIPTION'];
 
-        // Retrieve quantity
-        $row['qty'] = max(
-            1,
-            min(10, (int) ($_SESSION['cart_quantities'][$row['ITEM_ID']] ?? 1))
-        );
+        // Each database record represents one booking
+        $row['qty'] = 1;
 
         // Cart key
         $row['cart_key'] = (string) $row['ITEM_ID'];
@@ -358,6 +522,10 @@ if ($isMember) {
             WHERE SERVICE_ID = ?
         ");
 
+        if (!$serviceStmt) {
+            continue;
+        }
+
         $serviceStmt->bind_param("i", $serviceId);
         $serviceStmt->execute();
 
@@ -376,11 +544,8 @@ if ($isMember) {
             ?? $service['SERVICE_DESCRIPTION']
             ?? ($bookingData['service_name'] ?? 'Housekeeping Service');
 
-        // Retrieve quantity
-        $qty = max(
-            1,
-            min(10, (int) ($_SESSION['cart_quantities'][$cartKey] ?? 1))
-        );
+        // Each session record represents one booking
+        $qty = 1;
 
         // Prepare public user cart item
         $cartItems[] = [
@@ -400,12 +565,32 @@ if ($isMember) {
     }
 }
 
+// Group cart items by service ID
+$groupedCartItems = [];
+
+foreach ($cartItems as $item) {
+
+    $serviceId = $item['SERVICE_ID'];
+
+    // Use service ID as the group key
+    if (!isset($groupedCartItems[$serviceId])) {
+
+        $groupedCartItems[$serviceId] = [
+            'service_name' => $item['service_name'],
+            'service_id' => $serviceId,
+            'items' => []
+        ];
+    }
+
+    // Add booking into its corresponding service card
+    $groupedCartItems[$serviceId]['items'][] = $item;
+}
+
 // Calculate total
 $total = 0;
 
 foreach ($cartItems as $item) {
-    $qty = $item['qty'] ?? 1;
-    $total = $total + ((float) $item['SERVICE_PRICE'] * $qty);
+    $total = $total + (float) $item['SERVICE_PRICE'];
 }
 ?>
 
@@ -439,7 +624,7 @@ foreach ($cartItems as $item) {
             <p class="text-muted">You have not added any housekeeping service yet.</p>
             <div>
                 <a href="index.php?page=services" class="btn btn-primary px-4">Browse Services</a>
-            </div> 
+            </div>
         </div>
 
     <!--ITEMS IN CART -->
@@ -451,127 +636,155 @@ foreach ($cartItems as $item) {
             <div class="col-md-7">
 
                 <!-- CART ITEMS -->
-                <?php foreach ($cartItems as $index => $item): ?>
+                <?php foreach ($groupedCartItems as $serviceId => $group): ?>
 
-                    <?php
-                    $itemId = $item['ITEM_ID'];
-                    $cartKey = $item['cart_key'];
-                    $qty = $item['qty'] ?? 1;
-                    ?>
+                    <?php $qty = count($group['items']); ?>
 
+                    <!-- MAIN SERVICE CARD -->
                     <div class="card p-3 mb-3" style="max-width: 100%; margin: 0 0 16px 0;">
 
-                        <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
 
-                            <!-- SELECT CART ITEM -->
-                            <div class="d-flex align-items-center">
-                                <input
-                                    class="form-check-input cart-checkbox"
-                                    type="checkbox"
-                                    name="selected_items[]"
-                                    value="<?php echo htmlspecialchars($cartKey); ?>"
-                                    id="cartItem<?php echo $index; ?>"
-                                    form="checkoutForm"
-                                    data-price="<?php echo (float) $item['SERVICE_PRICE']; ?>"
-                                    data-qty="<?php echo (int) $qty; ?>"
-                                    style="width: 22px; height: 22px; cursor: pointer;"
-                                >
-                            </div>
+                            <!-- SERVICE NAME -->
+                            <h5 class="fw-bold mb-0">
+                                <?php echo htmlspecialchars($group['service_name']); ?>
+                            </h5>
 
-                            <!-- SERVICE INFORMATION -->
-                            <div class="flex-grow-1">
+                            <!-- QUANTITY ADJUSTMENT -->
+                            <div class="d-flex align-items-center gap-2">
 
-                                <div class="fw-bold">
-                                    <?php echo htmlspecialchars($item['service_name']); ?>
-                                </div>
+                                <form method="POST" action="index.php?page=cart"
+                                      class="d-flex align-items-center gap-1">
 
-                                <div class="small">
-                                    RM <?php echo number_format((float) $item['SERVICE_PRICE'], 2); ?> each
-                                </div>
+                                    <input type="hidden" name="service_id"
+                                        value="<?php echo (int) $serviceId; ?>">
 
-                                <div class="small text-muted">
-                                    <?php
-                                    echo !empty($item['TEMP_SERVICE_DATE'])
-                                        ? date('d M Y', strtotime($item['TEMP_SERVICE_DATE']))
-                                        : '-';
-                                    ?>,
-                                    <?php
-                                    echo htmlspecialchars(
-                                        $timeSlots[$item['TEMP_SERVICE_TIME']] ?? '-'
-                                    );
-                                    ?>
-                                </div>
+                                    <span class="small me-1">Qty</span>
 
-                                <div class="small text-muted">
-                                    Address:
-                                    <?php echo htmlspecialchars($item['TEMP_SERVICE_ADDRESS']); ?>
-                                </div>
+                                    <button type="submit" name="action" value="minus"
+                                            class="btn btn-outline-secondary btn-sm"
+                                            <?php echo $qty <= 1 ? 'disabled' : ''; ?>>
+                                        -
+                                    </button>
 
-                                <?php if (!empty($item['TEMP_ADDITIONAL_NOTES'])): ?>
-                                    <div class="small text-muted">
-                                        Notes:
-                                        <?php echo htmlspecialchars($item['TEMP_ADDITIONAL_NOTES']); ?>
-                                    </div>
-                                <?php endif; ?>
+                                    <span class="border rounded px-2">
+                                        <?php echo $qty; ?>
+                                    </span>
+
+                                    <button type="submit" name="action" value="plus"
+                                            class="btn btn-outline-secondary btn-sm"
+                                            <?php echo $qty >= 10 ? 'disabled' : ''; ?>>
+                                        +
+                                    </button>
+
+                                </form>
 
                             </div>
-
-                            <!-- QUANTITY -->
-                            <form method="POST" action="index.php?page=cart"
-                                  class="d-flex align-items-center gap-1">
-
-                                <input type="hidden" name="cart_key"
-                                       value="<?php echo htmlspecialchars($cartKey); ?>">
-
-                                <?php if ($customerId > 0): ?>
-                                    <input type="hidden" name="item_id"
-                                           value="<?php echo (int) $itemId; ?>">
-                                <?php endif; ?>
-
-                                <span class="small me-1">Qty</span>
-
-                                <button type="submit" name="action" value="minus"
-                                        class="btn btn-outline-secondary btn-sm"
-                                        <?php echo $qty <= 1 ? 'disabled' : ''; ?>>
-                                    -
-                                </button>
-
-                                <span class="border rounded px-2"><?php echo $qty; ?></span>
-
-                                <button type="submit" name="action" value="plus"
-                                        class="btn btn-outline-secondary btn-sm"
-                                        <?php echo $qty >= 10 ? 'disabled' : ''; ?>>
-                                    +
-                                </button>
-
-                            </form>
-
-                            <!-- EDIT AND REMOVE BUTTONS -->
-                            <form method="POST" action="index.php?page=cart"
-                                  class="d-flex gap-2">
-
-                                <input type="hidden" name="cart_key"
-                                       value="<?php echo htmlspecialchars($cartKey); ?>">
-
-                                <?php if ($customerId > 0): ?>
-                                    <input type="hidden" name="item_id"
-                                           value="<?php echo (int) $itemId; ?>">
-                                <?php endif; ?>
-
-                                <button type="submit" name="action" value="edit"
-                                        class="btn btn-secondary btn-sm">
-                                    Edit
-                                </button>
-
-                                <button type="submit" name="action" value="remove"
-                                        class="btn btn-secondary btn-sm"
-                                        onclick="return confirm('Remove this service from your cart?');">
-                                    Remove
-                                </button>
-
-                            </form>
 
                         </div>
+
+                        <!-- INNER PARTS (BOOKINGS OF THE SAME SERVICE TYPE) -->
+                        <?php foreach ($group['items'] as $index => $item): ?>
+
+                            <?php
+                            $itemId = $item['ITEM_ID'];
+                            $cartKey = $item['cart_key'];
+                            ?>
+
+                            <!-- INDIVIDUAL BOOKING ROW -->
+                            <div class="border rounded p-3 mb-3">
+
+                                <div class="d-flex flex-wrap align-items-start gap-3">
+
+                                    <!-- SELECT CART ITEM -->
+                                    <div class="d-flex align-items-center pt-1">
+
+                                        <input
+                                            class="form-check-input cart-checkbox"
+                                            type="checkbox"
+                                            name="selected_items[]"
+                                            value="<?php echo htmlspecialchars($cartKey); ?>"
+                                            id="cartItem_<?php echo htmlspecialchars((string) $cartKey); ?>"
+                                            form="checkoutForm"
+                                            data-price="<?php echo (float) $item['SERVICE_PRICE']; ?>"
+                                            style="width: 22px; height: 22px; cursor: pointer;"
+                                        >
+
+                                    </div>
+
+                                    <!-- SERVICE INFORMATION -->
+                                    <div class="flex-grow-1">
+
+                                        <div class="fw-semibold mb-1">
+                                            Booking <?php echo $index + 1; ?>
+                                        </div>
+
+                                        <div class="small mb-1">
+                                            RM <?php echo number_format((float) $item['SERVICE_PRICE'], 2); ?>
+                                        </div>
+
+                                        <div class="small text-muted mb-1">
+                                            <?php
+                                            echo !empty($item['TEMP_SERVICE_DATE'])
+                                                ? date('d M Y', strtotime($item['TEMP_SERVICE_DATE']))
+                                                : '-';
+                                            ?>,
+                                            <?php
+                                            echo htmlspecialchars(
+                                                $timeSlots[$item['TEMP_SERVICE_TIME']] ?? '-'
+                                            );
+                                            ?>
+                                        </div>
+
+                                        <div class="small text-muted mb-1">
+                                            Address:
+                                            <?php echo htmlspecialchars($item['TEMP_SERVICE_ADDRESS']); ?>
+                                        </div>
+
+                                        <?php if (!empty($item['TEMP_ADDITIONAL_NOTES'])): ?>
+                                            <div class="small text-muted">
+                                                Notes:
+                                                <?php echo htmlspecialchars($item['TEMP_ADDITIONAL_NOTES']); ?>
+                                            </div>
+                                        <?php endif; ?>
+
+                                    </div>
+
+                                    <!-- EDIT AND REMOVE BUTTONS -->
+                                    <div class="d-flex gap-2">
+
+                                        <form method="POST" action="index.php?page=cart"
+                                              class="d-flex gap-2">
+
+                                            <input type="hidden" name="cart_key"
+                                                value="<?php echo htmlspecialchars($cartKey); ?>">
+
+                                            <?php if ($isMember): ?>
+                                                <input type="hidden" name="item_id"
+                                                    value="<?php echo (int) $itemId; ?>">
+                                            <?php endif; ?>
+
+                                            <button type="submit" name="action" value="edit"
+                                                    class="btn btn-secondary btn-sm">
+                                                Edit
+                                            </button>
+
+                                            <button type="submit" name="action" value="remove"
+                                                    class="btn btn-secondary btn-sm"
+                                                    onclick="return confirm('Remove this booking from your cart?');">
+                                                Remove
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        <?php endforeach; ?>
+
                     </div>
 
                 <?php endforeach; ?>
@@ -615,5 +828,41 @@ foreach ($cartItems as $item) {
     <?php endif; ?>
 
 </div>
+
+<!-- UPDATE SELECTED ITEMS TOTAL -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const checkboxes = document.querySelectorAll('.cart-checkbox');
+    const cartTotal = document.getElementById('cartTotal');
+
+    function updateCartTotal() {
+
+        let total = 0;
+
+        checkboxes.forEach(function (checkbox) {
+
+            if (checkbox.checked) {
+
+                const price = parseFloat(checkbox.dataset.price) || 0;
+
+                // Each selected booking is calculated individually
+                total += price;
+            }
+        });
+
+        if (cartTotal) {
+            cartTotal.textContent = 'RM ' + total.toFixed(2);
+        }
+    }
+
+    checkboxes.forEach(function (checkbox) {
+        checkbox.addEventListener('change', updateCartTotal);
+    });
+
+    updateCartTotal();
+
+});
+</script>
 
 <?php endif; ?>

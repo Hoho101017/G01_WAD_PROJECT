@@ -3,9 +3,9 @@
 document.addEventListener('DOMContentLoaded', function () {
 
     const checkboxes = document.querySelectorAll('.cart-checkbox');
-    const totalDisplay = document.getElementById('cartTotal');
+    const cartTotal = document.getElementById('cartTotal');
 
-    function updateTotal() {
+    function updateCartTotal() {
 
         let total = 0;
 
@@ -14,22 +14,21 @@ document.addEventListener('DOMContentLoaded', function () {
             if (checkbox.checked) {
 
                 const price = parseFloat(checkbox.dataset.price) || 0;
-                const qty = parseInt(checkbox.dataset.qty) || 1;
 
-                total += price * qty;
+                // Each selected booking is calculated individually
+                total += price;
             }
-
         });
 
-        if (totalDisplay) {
-            totalDisplay.textContent = 'RM ' + total.toFixed(2);
+        if (cartTotal) {
+            cartTotal.textContent = 'RM ' + total.toFixed(2);
         }
     }
 
     checkboxes.forEach(function (checkbox) {
-        checkbox.addEventListener('change', updateTotal);
+        checkbox.addEventListener('change', updateCartTotal);
     });
 
-    updateTotal();
+    updateCartTotal();
 
 });

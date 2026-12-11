@@ -1,27 +1,18 @@
 <?php
-// Change Password Page - loaded by index.php?page=change_password (member/change_password.php)
-//
+
 // Step 1: the member asks for a 6-digit code, which is emailed to them.
 // Step 2: the member enters the code + new password + confirmation.
-// index.php already provides the session, header, footer, Bootstrap and CSS.
 
-// Direct-access guard: this file must only run when included by index.php
 if (!defined('APP_ENTRY')) {
     http_response_code(403);
     exit('Direct access is not allowed.');
 }
 
-// Fixed include paths only (no user input in any path)
 require_once __DIR__ . '/../includes/db_connect.php';
 require_once __DIR__ . '/../includes/security.php';
 require_once __DIR__ . '/../includes/password_otp.php';
 require_once __DIR__ . '/../includes/mailer.php';
 
-// ---------------------------------------------------------------
-// Page helpers
-// ---------------------------------------------------------------
-
-/** j***9@gmail.com style mask, so the full address is not shown on screen. */
 function cp_mask_email(string $email): string {
     $parts  = explode('@', $email, 2);
     $local  = $parts[0];
@@ -60,9 +51,9 @@ function cp_flash(string $type, string $text): void {
     $_SESSION['cp_notice'] = ['type' => $type, 'text' => $text];
 }
 
-// ---------------------------------------------------------------
-// Logged-in member (index.php already blocks guests and non-members)
-// ---------------------------------------------------------------
+// ----------------------------------
+// Only for logged-in member 
+// ----------------------------------
 $customerId = isset($_SESSION['user_id']) ? (string)$_SESSION['user_id'] : null;
 if ($customerId === null) {
     echo '<p class="text-center mt-5">Please log in to change your password.</p>';
