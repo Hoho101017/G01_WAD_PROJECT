@@ -35,7 +35,6 @@ $orders = get_orders($conn, (string) $_SESSION['user_id']);
                     <li>Service Date: <?= h($v['date']) ?></li>
                     <li>Service Time: <?= h($v['time']) ?></li>
                     <li>Address: <?= h($o['SERVICE_ADDRESS']) ?></li>
-                    <li>Number of Workers: <?= h($v['workers']) ?></li>
                     <li>Payment Method: <?= h($o['PAYMENT_METHOD'] ?? '-') ?></li>
                     <li>Total Amount: <?= h($v['amount']) ?></li>
                     <?php if ($v['status'] === 'Cancelled' && $v['reason']): ?>
