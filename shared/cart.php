@@ -199,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Validate cart item
             $checkStmt = $conn->prepare("
-                SELECT ITEM_ID, SERVICE_ID
+                SELECT *
                 FROM member_cart
                 WHERE ITEM_ID = ? AND CUSTOMER_ID = ?
             ");
@@ -229,6 +229,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($action === 'remove' || $action === 'edit') {
 
                     $serviceId = (int) $cartItem['SERVICE_ID'];
+
+                    // Save existing booking details before removing the cart item
+                    if ($action === 'edit') {
+
+                        $_SESSION['edit_booking_data'] = [
+                            'service_id' => $serviceId,
+                            'service_date' => $cartItem['TEMP_SERVICE_DATE'],
+                            'service_time' => $cartItem['TEMP_SERVICE_TIME'],
+                            'service_address' => $cartItem['TEMP_SERVICE_ADDRESS'],
+                            'additional_notes' => $cartItem['TEMP_ADDITIONAL_NOTES']
+                        ];
+                    }
 
                     // Remove item from cart
                     $deleteStmt = $conn->prepare("
@@ -276,6 +288,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($action === 'remove' || $action === 'edit') {
 
                         $serviceId = (int) $_SESSION['booking_cart'][$index]['service_id'];
+
+
+                        // Save existing booking details
+                        if ($action === 'edit') {
+
+                            $_SESSION['edit_booking_data'] = $_SESSION['booking_cart'][$index];
+                        }
 
                         // Remove Item From Cart
                         unset($_SESSION['booking_cart'][$index]);
@@ -459,73 +478,25 @@ foreach ($cartItems as $item) {
                     $qty = $item['qty'] ?? 1;
                     ?>
 
-                    <div class="card p-3 mb-3" style="max-width: 100%; margin: 0 0 16px 0;">
+                <div class="card p-3 mb-3" style="max-width: 100%; margin: 0 0 16px 0;">
+                        <!-- SERVICE NAME AND QUANTITY ADJUSTMENT -->
+                        <div class="d-flex align-items-center justify-content-between mb-2">
 
-                        <div class="d-flex align-items-center gap-3">
-
-                            <!-- SELECT CART ITEM -->
-                            <div class="d-flex align-items-center">
-                                <input
-                                    class="form-check-input cart-checkbox"
-                                    type="checkbox"
-                                    name="selected_items[]"
-                                    value="<?php echo htmlspecialchars($cartKey); ?>"
-                                    id="cartItem<?php echo $index; ?>"
-                                    form="checkoutForm"
-                                    data-price="<?php echo (float) $item['SERVICE_PRICE']; ?>"
-                                    data-qty="<?php echo (int) $qty; ?>"
-                                    style="width: 22px; height: 22px; cursor: pointer;"
-                                >
+                            <!-- SERVICE NAME -->
+                            <div class="fw-bold">
+                                <?php echo htmlspecialchars($item['service_name']); ?>
                             </div>
 
-                            <!-- SERVICE INFORMATION -->
-                            <div class="flex-grow-1">
-
-                                <div class="fw-bold">
-                                    <?php echo htmlspecialchars($item['service_name']); ?>
-                                </div>
-
-                                <div class="small">
-                                    RM <?php echo number_format((float) $item['SERVICE_PRICE'], 2); ?> each
-                                </div>
-
-                                <div class="small text-muted">
-                                    <?php
-                                    echo !empty($item['TEMP_SERVICE_DATE'])
-                                        ? date('d M Y', strtotime($item['TEMP_SERVICE_DATE']))
-                                        : '-';
-                                    ?>,
-                                    <?php
-                                    echo htmlspecialchars(
-                                        $timeSlots[$item['TEMP_SERVICE_TIME']] ?? '-'
-                                    );
-                                    ?>
-                                </div>
-
-                                <div class="small text-muted">
-                                    Address:
-                                    <?php echo htmlspecialchars($item['TEMP_SERVICE_ADDRESS']); ?>
-                                </div>
-
-                                <?php if (!empty($item['TEMP_ADDITIONAL_NOTES'])): ?>
-                                    <div class="small text-muted">
-                                        Notes:
-                                        <?php echo htmlspecialchars($item['TEMP_ADDITIONAL_NOTES']); ?>
-                                    </div>
-                                <?php endif; ?>
-
-                            </div>
-
-                            <!-- QUANTITY -->
+                            <!-- QUANTITY ADJUSTMENT -->
                             <form method="POST" action="index.php?page=cart"
-                                  class="d-flex align-items-center gap-1">
+                                class="d-flex align-items-center gap-1">
 
                                 <input type="hidden" name="cart_key"
-                                       value="<?php echo htmlspecialchars($cartKey); ?>">
+                                    value="<?php echo htmlspecialchars($cartKey); ?>">
 
                                 <?php if ($customerId > 0): ?>
                                     <input type="hidden" name="item_id"
-                                           value="<?php echo (int) $itemId; ?>">
+                                        value="<?php echo (int) $itemId; ?>">
                                 <?php endif; ?>
 
                                 <span class="small me-1">Qty</span>
@@ -546,37 +517,92 @@ foreach ($cartItems as $item) {
 
                             </form>
 
-                            <!-- EDIT AND REMOVE BUTTONS -->
-                            <form method="POST" action="index.php?page=cart"
-                                  class="d-flex gap-2">
+                        </div>
+                        <!-- Inner parts (bookings of the service type) -->
+                        <div class="card p-3 mb-3" style="max-width: 100%; margin: 0 0 16px 0;">
 
-                                <input type="hidden" name="cart_key"
-                                       value="<?php echo htmlspecialchars($cartKey); ?>">
+                            <div class="d-flex align-items-center gap-3">
 
-                                <?php if ($customerId > 0): ?>
-                                    <input type="hidden" name="item_id"
-                                           value="<?php echo (int) $itemId; ?>">
-                                <?php endif; ?>
+                                <!-- SELECT CART ITEM -->
+                                <div class="d-flex align-items-center">
+                                    <input
+                                        class="form-check-input cart-checkbox"
+                                        type="checkbox"
+                                        name="selected_items[]"
+                                        value="<?php echo htmlspecialchars($cartKey); ?>"
+                                        id="cartItem<?php echo $index; ?>"
+                                        form="checkoutForm"
+                                        data-price="<?php echo (float) $item['SERVICE_PRICE']; ?>"
+                                        data-qty="<?php echo (int) $qty; ?>"
+                                        style="width: 22px; height: 22px; cursor: pointer;"
+                                    >
+                                </div>
 
-                                <button type="submit" name="action" value="edit"
-                                        class="btn btn-secondary btn-sm">
-                                    Edit
-                                </button>
+                                <!-- SERVICE INFORMATION -->
+                                <div class="flex-grow-1">
 
-                                <button type="submit" name="action" value="remove"
-                                        class="btn btn-secondary btn-sm"
-                                        onclick="return confirm('Remove this service from your cart?');">
-                                    Remove
-                                </button>
+                                    <div class="small">
+                                        RM <?php echo number_format((float) $item['SERVICE_PRICE'], 2); ?> each
+                                    </div>
 
-                            </form>
+                                    <div class="small text-muted">
+                                        <?php
+                                        echo !empty($item['TEMP_SERVICE_DATE'])
+                                            ? date('d M Y', strtotime($item['TEMP_SERVICE_DATE']))
+                                            : '-';
+                                        ?>,
+                                        <?php
+                                        echo htmlspecialchars(
+                                            $timeSlots[$item['TEMP_SERVICE_TIME']] ?? '-'
+                                        );
+                                        ?>
+                                    </div>
 
+                                    <div class="small text-muted">
+                                        Address:
+                                        <?php echo htmlspecialchars($item['TEMP_SERVICE_ADDRESS']); ?>
+                                    </div>
+
+                                    <?php if (!empty($item['TEMP_ADDITIONAL_NOTES'])): ?>
+                                        <div class="small text-muted">
+                                            Notes:
+                                            <?php echo htmlspecialchars($item['TEMP_ADDITIONAL_NOTES']); ?>
+                                        </div>
+                                    <?php endif; ?>
+
+                                </div>
+
+                                <!-- EDIT AND REMOVE BUTTONS -->
+                                <form method="POST" action="index.php?page=cart"
+                                    class="d-flex gap-2">
+
+                                    <input type="hidden" name="cart_key"
+                                        value="<?php echo htmlspecialchars($cartKey); ?>">
+
+                                    <?php if ($customerId > 0): ?>
+                                        <input type="hidden" name="item_id"
+                                            value="<?php echo (int) $itemId; ?>">
+                                    <?php endif; ?>
+
+                                    <button type="submit" name="action" value="edit"
+                                            class="btn btn-secondary btn-sm">
+                                        Edit
+                                    </button>
+
+                                    <button type="submit" name="action" value="remove"
+                                            class="btn btn-secondary btn-sm"
+                                            onclick="return confirm('Remove this service from your cart?');">
+                                        Remove
+                                    </button>
+
+                                </form>
+
+                            </div>
                         </div>
                     </div>
+                    <?php endforeach; ?>
 
-                <?php endforeach; ?>
-
-            </div>
+                </div>
 
             <!-- RIGHT COLUMN -->
             <div class="col-md-5">
