@@ -6,10 +6,6 @@
 //   password_otp_issue($conn, $customerId, $deliver) -> ['status' => 'sent'|'too_soon'|'limit'|'delivery_failed', 'wait' => seconds]
 //   password_otp_verify($conn, $customerId, $code)   -> 'ok'|'invalid'|'expired'|'locked'|'none'
 //   password_otp_pending($conn, $customerId)         -> ['expires_in' => s, 'resend_in' => s] or null
-//
-// Hidden inside: code generation, hashing, expiry, attempt limit, resend delay,
-// hourly send cap and single use. All SQL uses prepared statements, and all times
-// come from the database clock (NOW()) so PHP/MySQL time zones can never disagree.
 
 const PASSWORD_OTP_VALID_MINUTES       = 10;   // a code works for 10 minutes
 const PASSWORD_OTP_RESEND_SECONDS      = 60;   // minimum wait between two codes
