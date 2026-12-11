@@ -72,11 +72,40 @@ $totalAmount = (float) ($summary['total_amount'] ?? 0);
 // Retrieve transaction details from the payment, booking, member and service tables.
 $transactionStmt = $conn->prepare(
     'SELECT p.PAYMENT_ID, p.PAYMENT_AMOUNT, p.PAYMENT_METHOD, p.PAYMENT_DATETIME,
-            m.CUSTOMER_NAME, cs.SERVICE_TYPE
+            CASE
+                WHEN p.PAYMENT_AMOUNT < 0 OR p.REFUND_BOOKING_ID IS NOT NULL THEN 1
+                ELSE 0
+            END AS IS_REFUND,
+            CASE
+                WHEN p.REFUND_BOOKING_ID IS NOT NULL THEN refund_member.CUSTOMER_NAME
+                ELSE charge_context.CUSTOMER_NAME
+            END AS CUSTOMER_NAME,
+            CASE
+                WHEN p.REFUND_BOOKING_ID IS NOT NULL THEN refund_service.SERVICE_TYPE
+                WHEN charge_context.BOOKING_COUNT > 1 THEN \'MULTIPLE\'
+                ELSE charge_context.SERVICE_TYPE
+            END AS SERVICE_TYPE
      FROM payment AS p
-     LEFT JOIN booking AS b ON p.BOOKING_ID = b.BOOKING_ID
-     LEFT JOIN registered_member AS m ON b.CUSTOMER_ID = m.CUSTOMER_ID
-     LEFT JOIN cleaning_service AS cs ON b.SERVICE_ID = cs.SERVICE_ID
+     LEFT JOIN booking AS refund_booking
+        ON refund_booking.BOOKING_ID = p.REFUND_BOOKING_ID
+     LEFT JOIN registered_member AS refund_member
+        ON refund_member.CUSTOMER_ID = refund_booking.CUSTOMER_ID
+     LEFT JOIN cleaning_service AS refund_service
+        ON refund_service.SERVICE_ID = refund_booking.SERVICE_ID
+     LEFT JOIN (
+        SELECT b.PAYMENT_ID,
+               MIN(rm.CUSTOMER_NAME) AS CUSTOMER_NAME,
+               COUNT(DISTINCT b.BOOKING_ID) AS BOOKING_COUNT,
+               MIN(cs.SERVICE_TYPE) AS SERVICE_TYPE
+        FROM booking AS b
+        LEFT JOIN registered_member AS rm
+            ON rm.CUSTOMER_ID = b.CUSTOMER_ID
+        LEFT JOIN cleaning_service AS cs
+            ON cs.SERVICE_ID = b.SERVICE_ID
+        GROUP BY b.PAYMENT_ID
+     ) AS charge_context
+        ON charge_context.PAYMENT_ID = p.PAYMENT_ID
+        AND p.REFUND_BOOKING_ID IS NULL
      WHERE p.PAYMENT_DATETIME >= ? AND p.PAYMENT_DATETIME < DATE_ADD(?, INTERVAL 1 DAY)
      ORDER BY p.PAYMENT_DATETIME DESC, p.PAYMENT_ID DESC'
 );
@@ -88,7 +117,7 @@ $serviceNames = [
     'R' => 'Regular Cleaning',
     'D' => 'Deep Cleaning',
     'M' => 'Move-in/Move-out Cleaning',
-    'C' => 'Customized Cleaning'
+    'MULTIPLE' => 'Multiple Services'
 ];
 
 $periodOptions = [
@@ -253,7 +282,7 @@ $reportUrl = 'index.php?' . http_build_query([
         </div>
         <div class="col-12 col-md-4">
             <div class="ui14-summary-card">
-                <div class="ui14-summary-label">Total Amount (RM)</div>
+                <div class="ui14-summary-label">Net Amount (RM)</div>
                 <p class="ui14-summary-value">RM<?= number_format($totalAmount, 2) ?></p>
             </div>
         </div>
@@ -284,7 +313,12 @@ $reportUrl = 'index.php?' . http_build_query([
                         <tr>
                             <td><?= htmlspecialchars((string) $row['PAYMENT_ID']) ?></td>
                             <td><?= htmlspecialchars($row['CUSTOMER_NAME'] ?? 'Member information unavailable') ?></td>
-                            <td><?= htmlspecialchars($serviceNames[$row['SERVICE_TYPE'] ?? ''] ?? 'Service information unavailable') ?></td>
+                            <td>
+                                <?php if (!empty($row['IS_REFUND'])): ?>
+                                    <span class="text-danger">[REFUND]</span><br>
+                                <?php endif; ?>
+                                <?= htmlspecialchars($serviceNames[$row['SERVICE_TYPE'] ?? ''] ?? 'Service information unavailable') ?>
+                            </td>
                             <td>
                                 <?php if ($row['PAYMENT_DATETIME']): ?>
                                     <?= htmlspecialchars(date('d M,', strtotime($row['PAYMENT_DATETIME']))) ?><br>
@@ -294,7 +328,10 @@ $reportUrl = 'index.php?' . http_build_query([
                                 <?php endif; ?>
                             </td>
                             <td><?= htmlspecialchars($row['PAYMENT_METHOD'] ?? '-') ?></td>
-                            <td>RM<?= number_format((float) $row['PAYMENT_AMOUNT'], 2) ?></td>
+                            <td>
+                                <?= (float) $row['PAYMENT_AMOUNT'] < 0 ? '-RM' : 'RM' ?>
+                                <?= number_format(abs((float) $row['PAYMENT_AMOUNT']), 2) ?>
+                            </td>
                         </tr>
                     <?php endwhile; ?>
                 <?php else: ?>

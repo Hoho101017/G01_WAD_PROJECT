@@ -37,14 +37,23 @@ $orders = get_orders($conn, (string) $_SESSION['user_id']);
                     <li>Address: <?= h($o['SERVICE_ADDRESS']) ?></li>
                     <li>Payment Method: <?= h($o['PAYMENT_METHOD'] ?? '-') ?></li>
                     <li>Total Amount: <?= h($v['amount']) ?></li>
+                    <?php if ($o['REFUND_PAYMENT_ID'] !== null): ?>
+                        <li>Refund Amount: RM<?= number_format(abs((float) $o['REFUND_PAYMENT_AMOUNT']), 2) ?></li>
+                    <?php endif; ?>
                     <?php if ($v['status'] === 'Cancelled' && $v['reason']): ?>
                         <li>Cancellation Reason: <?= h($v['reason']) ?></li>
                     <?php endif; ?>
                 </ul>
-                <?php if ($o['PAYMENT_ID'] !== null): ?>
-                    <a class="btn btn-outline-dark px-4 ms-auto"
-                       href="index.php?page=receipt&amp;payment_id=<?= (int) $o['PAYMENT_ID'] ?>">View</a>
-                <?php endif; ?>
+                <div class="d-flex flex-wrap gap-2 ms-auto">
+                    <?php if ($o['PAYMENT_ID'] !== null): ?>
+                        <a class="btn btn-outline-dark px-4"
+                           href="index.php?page=receipt&amp;payment_id=<?= (int) $o['PAYMENT_ID'] ?>">Payment Receipt</a>
+                    <?php endif; ?>
+                    <?php if ($o['REFUND_PAYMENT_ID'] !== null): ?>
+                        <a class="btn btn-outline-danger px-4"
+                           href="index.php?page=receipt&amp;payment_id=<?= (int) $o['REFUND_PAYMENT_ID'] ?>">Refund Receipt</a>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
     <?php endforeach; ?>

@@ -24,6 +24,75 @@ require_once __DIR__ . '/../includes/db_connect.php';
 
 $dashboardRoute= 'dashboard';
 
+// Until hosting supports scheduled status updates, use each service slot's end time for action eligibility.
+$serviceSlotEndTimes = [
+    '0800-1200' => '12:00:00',
+    '1300-1700' => '17:00:00'
+];
+$bookingTimeZone = new DateTimeZone('Asia/Kuala_Lumpur');
+$bookingRequestTime = new DateTimeImmutable('now', $bookingTimeZone);
+
+// Temporary page-load fallback; replace with a scheduled task once the hosting plan is decided.
+$localNow = $bookingRequestTime->format('Y-m-d H:i:s');
+$completeBookings = $conn->prepare(
+    "UPDATE booking
+     SET BOOKING_STATUS = 'completed'
+     WHERE BOOKING_STATUS = 'confirmed'
+       AND SERVICE_DATE IS NOT NULL
+       AND SERVICE_TIME IS NOT NULL
+       AND TIMESTAMP(
+           SERVICE_DATE,
+           CASE SERVICE_TIME
+               WHEN '0800-1200' THEN '12:00:00'
+               WHEN '1300-1700' THEN '17:00:00'
+           END
+       ) < ?"
+);
+if (!$completeBookings) {
+    error_log('Booking status refresh prepare failed: ' . $conn->error);
+    http_response_code(500);
+    exit('Unable to refresh booking statuses right now.');
+}
+$completeBookings->bind_param('s', $localNow);
+if (!$completeBookings->execute()) {
+    error_log('Booking status refresh failed: ' . $completeBookings->error);
+    $completeBookings->close();
+    http_response_code(500);
+    exit('Unable to refresh booking statuses right now.');
+}
+$completeBookings->close();
+
+$serviceSlotHasPassed = static function ($serviceDate, $serviceTime) use (
+    $serviceSlotEndTimes,
+    $bookingTimeZone,
+    $bookingRequestTime
+): bool {
+    if (
+        !is_string($serviceDate)
+        || $serviceDate === ''
+        || !is_string($serviceTime)
+        || !isset($serviceSlotEndTimes[$serviceTime])
+    ) {
+        return true;
+    }
+
+    $serviceEndText = $serviceDate . ' ' . $serviceSlotEndTimes[$serviceTime];
+    $serviceEnd = DateTimeImmutable::createFromFormat(
+        '!Y-m-d H:i:s',
+        $serviceEndText,
+        $bookingTimeZone
+    );
+    $dateErrors = DateTimeImmutable::getLastErrors();
+
+    return $serviceEnd === false
+        || $serviceEnd->format('Y-m-d H:i:s') !== $serviceEndText
+        || ($dateErrors !== false && (
+            $dateErrors['warning_count'] > 0
+            || $dateErrors['error_count'] > 0
+        ))
+        || $serviceEnd < $bookingRequestTime;
+};
+
 if (empty($_SESSION['booking_management_csrf'])) {
     $_SESSION['booking_management_csrf'] = bin2hex(random_bytes(32));
 }
@@ -243,12 +312,21 @@ if (
             $transactionStarted = true;
 
             $bookingCheck = $conn->prepare(
-                'SELECT SERVICE_DATE FROM booking WHERE BOOKING_ID = ? FOR UPDATE'
+                'SELECT BOOKING_STATUS, SERVICE_DATE, SERVICE_TIME
+                 FROM booking
+                 WHERE BOOKING_ID = ?
+                 FOR UPDATE'
             );
             $bookingCheck->bind_param('i', $bookingId);
             $bookingCheck->execute();
+            $existingBookingStatus = null;
             $existingServiceDate = null;
-            $bookingCheck->bind_result($existingServiceDate);
+            $existingServiceTime = null;
+            $bookingCheck->bind_result(
+                $existingBookingStatus,
+                $existingServiceDate,
+                $existingServiceTime
+            );
             $bookingExists = $bookingCheck->fetch();
             $bookingCheck->close();
 
@@ -257,13 +335,15 @@ if (
                 $transactionStarted = false;
                 $redirectWithMessage('That booking no longer exists.');
             }
-            if (
-                $existingServiceDate !== null
-                && $existingServiceDate < date('Y-m-d')
-            ) {
+            if ($existingBookingStatus === 'cancelled') {
                 $conn->rollback();
                 $transactionStarted = false;
-                $redirectWithMessage('Past bookings cannot be edited.');
+                $redirectWithMessage('Cancelled bookings cannot be edited.');
+            }
+            if ($serviceSlotHasPassed($existingServiceDate, $existingServiceTime)) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage('Bookings cannot be edited after their service slot has ended.');
             }
 
             $updateBooking = $conn->prepare(
@@ -314,12 +394,30 @@ if (
             $transactionStarted = true;
 
             $bookingCheck = $conn->prepare(
-                'SELECT SERVICE_DATE FROM booking WHERE BOOKING_ID = ? FOR UPDATE'
+                'SELECT b.BOOKING_STATUS, b.SERVICE_DATE, b.SERVICE_TIME,
+                        cs.SERVICE_PRICE, p.PAYMENT_METHOD
+                 FROM booking AS b
+                 INNER JOIN cleaning_service AS cs
+                     ON cs.SERVICE_ID = b.SERVICE_ID
+                 INNER JOIN payment AS p
+                     ON p.PAYMENT_ID = b.PAYMENT_ID
+                 WHERE b.BOOKING_ID = ?
+                 FOR UPDATE'
             );
             $bookingCheck->bind_param('i', $bookingId);
             $bookingCheck->execute();
+            $existingBookingStatus = null;
             $existingServiceDate = null;
-            $bookingCheck->bind_result($existingServiceDate);
+            $existingServiceTime = null;
+            $bookingPrice = null;
+            $paymentMethod = null;
+            $bookingCheck->bind_result(
+                $existingBookingStatus,
+                $existingServiceDate,
+                $existingServiceTime,
+                $bookingPrice,
+                $paymentMethod
+            );
             $bookingExists = $bookingCheck->fetch();
             $bookingCheck->close();
 
@@ -328,31 +426,100 @@ if (
                 $transactionStarted = false;
                 $redirectWithMessage('That booking no longer exists.');
             }
-            if (
-                $existingServiceDate !== null
-                && $existingServiceDate < date('Y-m-d')
-            ) {
+            if ($existingBookingStatus === 'cancelled') {
                 $conn->rollback();
                 $transactionStarted = false;
-                $redirectWithMessage('Past bookings cannot be cancelled.');
+                $redirectWithMessage('This booking has already been cancelled.');
+            }
+            if ($serviceSlotHasPassed($existingServiceDate, $existingServiceTime)) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage('Bookings cannot be cancelled after their service slot has ended.');
             }
 
-            $deleteReceipts = $conn->prepare(
-                'DELETE r
-                 FROM receipt AS r
-                 INNER JOIN payment AS p ON r.PAYMENT_ID = p.PAYMENT_ID
-                 WHERE p.BOOKING_ID = ?'
-            );
-            $deleteReceipts->bind_param('i', $bookingId);
-            $deleteReceipts->execute();
-            $deleteReceipts->close();
+            if ($bookingPrice === null || !is_numeric($bookingPrice) || (float)$bookingPrice < 0) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage('The booking has no valid service price, so its refund could not be recorded.');
+            }
 
-            $deletePayments = $conn->prepare(
-                'DELETE FROM payment WHERE BOOKING_ID = ?'
+            $refundCheck = $conn->prepare(
+                'SELECT PAYMENT_ID
+                 FROM payment
+                 WHERE REFUND_BOOKING_ID = ?
+                 LIMIT 1
+                 FOR UPDATE'
             );
-            $deletePayments->bind_param('i', $bookingId);
-            $deletePayments->execute();
-            $deletePayments->close();
+            $refundCheck->bind_param('i', $bookingId);
+            $refundCheck->execute();
+            $existingRefundPaymentId = null;
+            $refundCheck->bind_result($existingRefundPaymentId);
+            $hasExistingRefund = $refundCheck->fetch();
+            $refundCheck->close();
+
+            if ($hasExistingRefund) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage('A refund has already been recorded for this booking.');
+            }
+
+            $nextPaymentResult = $conn->query(
+                'SELECT COALESCE(MAX(PAYMENT_ID), 0) + 1 AS next_id
+                 FROM payment
+                 FOR UPDATE'
+            );
+            $refundPaymentId = (int)$nextPaymentResult->fetch_assoc()['next_id'];
+            $nextPaymentResult->free();
+
+            $nextReceiptResult = $conn->query(
+                'SELECT COALESCE(MAX(RECEIPT_ID), 0) + 1 AS next_id
+                 FROM receipt
+                 FOR UPDATE'
+            );
+            $refundReceiptId = (int)$nextReceiptResult->fetch_assoc()['next_id'];
+            $nextReceiptResult->free();
+
+            if (
+                $refundPaymentId < 1
+                || $refundPaymentId > 2147483647
+                || $refundReceiptId < 1
+                || $refundReceiptId > 2147483647
+            ) {
+                throw new RuntimeException('No payment or receipt IDs are available.');
+            }
+
+            $refundAmount = -(float)$bookingPrice;
+            $paymentDateTime = date('Y-m-d H:i:s');
+            $insertRefundPayment = $conn->prepare(
+                'INSERT INTO payment
+                    (PAYMENT_ID, REFUND_BOOKING_ID, PAYMENT_METHOD,
+                     PAYMENT_AMOUNT, PAYMENT_DATETIME)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $insertRefundPayment->bind_param(
+                'iisds',
+                $refundPaymentId,
+                $bookingId,
+                $paymentMethod,
+                $refundAmount,
+                $paymentDateTime
+            );
+            $insertRefundPayment->execute();
+            $insertRefundPayment->close();
+
+            $companyName = 'Madam Housekeeping Company';
+            $insertRefundReceipt = $conn->prepare(
+                'INSERT INTO receipt (RECEIPT_ID, PAYMENT_ID, COMPANY_NAME)
+                 VALUES (?, ?, ?)'
+            );
+            $insertRefundReceipt->bind_param(
+                'iis',
+                $refundReceiptId,
+                $refundPaymentId,
+                $companyName
+            );
+            $insertRefundReceipt->execute();
+            $insertRefundReceipt->close();
 
             $deleteAssignments = $conn->prepare(
                 'DELETE FROM assignment WHERE BOOKING_ID = ?'
@@ -361,17 +528,23 @@ if (
             $deleteAssignments->execute();
             $deleteAssignments->close();
 
-            $deleteBooking = $conn->prepare(
-                'DELETE FROM booking WHERE BOOKING_ID = ?'
+            $cancelBooking = $conn->prepare(
+                'UPDATE booking
+                 SET BOOKING_STATUS = \'cancelled\'
+                 WHERE BOOKING_ID = ? AND BOOKING_STATUS = ?'
             );
-            $deleteBooking->bind_param('i', $bookingId);
-            $deleteBooking->execute();
-            $deleteBooking->close();
+            $cancelBooking->bind_param('is', $bookingId, $existingBookingStatus);
+            $cancelBooking->execute();
+            if ($cancelBooking->affected_rows !== 1) {
+                $cancelBooking->close();
+                throw new RuntimeException('The booking status changed before cancellation completed.');
+            }
+            $cancelBooking->close();
 
             $conn->commit();
             $transactionStarted = false;
             $redirectWithMessage(
-                'Booking and related records cancelled successfully.',
+                'Booking cancelled and refund recorded successfully.',
                 'success'
             );
         }
@@ -407,7 +580,9 @@ $bookingsQuery = "
         b.BOOKING_ID,
         b.CUSTOMER_ID,
         b.SERVICE_ID,
+        b.BOOKING_STATUS,
         rm.CUSTOMER_NAME,
+        mpi.FILE_PATH AS CUSTOMER_PHOTO,
         cs.SERVICE_TYPE,
         b.BOOKING_DATE,
         b.SERVICE_DATE,
@@ -419,6 +594,8 @@ $bookingsQuery = "
     FROM booking AS b
     LEFT JOIN registered_member AS rm
         ON b.CUSTOMER_ID = rm.CUSTOMER_ID
+    LEFT JOIN member_profile_image AS mpi
+        ON mpi.CUSTOMER_ID = rm.CUSTOMER_ID
     LEFT JOIN cleaning_service AS cs
         ON b.SERVICE_ID = cs.SERVICE_ID
     LEFT JOIN (
@@ -513,6 +690,7 @@ $timeSlots = [
             <tr class="text-center">
                 <th scope="col">Booking ID</th>
                 <th scope="col">Customer</th>
+                <th scope="col">Profile Picture</th>
                 <th scope="col">Service</th>
                 <th scope="col">Booked On</th>
                 <th scope="col">Service Date</th>
@@ -526,19 +704,45 @@ $timeSlots = [
         <tbody>
             <?php if (empty($bookings)): ?>
                 <tr>
-                    <td colspan="10" class="text-center">No bookings found.</td>
+                    <td colspan="11" class="text-center">No bookings found.</td>
                 </tr>
             <?php else: ?>
                 <?php foreach ($bookings as $booking): ?>
                     <?php
                     $bookingId = (int)$booking['BOOKING_ID'];
                     $serviceType = $booking['SERVICE_TYPE'] ?? '';
-                    $isPastBooking = !empty($booking['SERVICE_DATE'])
-                        && $booking['SERVICE_DATE'] < $today;
+                    $canManageBooking = ($booking['BOOKING_STATUS'] ?? '') !== 'cancelled'
+                        && !$serviceSlotHasPassed(
+                            $booking['SERVICE_DATE'] ?? null,
+                            $booking['SERVICE_TIME'] ?? null
+                        );
                     ?>
                     <tr>
                         <td class="text-center"><?php echo $bookingId; ?></td>
                         <td><?php echo $escapeHtml($booking['CUSTOMER_NAME'] ?? ''); ?></td>
+                        <td class="text-center">
+                            <?php
+                            $customerPhoto = ltrim(
+                                (string)($booking['CUSTOMER_PHOTO'] ?? ''),
+                                '/'
+                            );
+                            $customerPhotoFile = dirname(__DIR__)
+                                . DIRECTORY_SEPARATOR
+                                . str_replace('/', DIRECTORY_SEPARATOR, $customerPhoto);
+                            $hasCustomerPhoto = $customerPhoto !== ''
+                                && strpos($customerPhoto, 'uploads/profile/') === 0
+                                && is_file($customerPhotoFile);
+                            ?>
+                            <?php if ($hasCustomerPhoto): ?>
+                                <img
+                                    class="booking-profile-picture"
+                                    src="<?php echo $escapeHtml($customerPhoto); ?>"
+                                    alt="Profile picture of <?php echo $escapeHtml($booking['CUSTOMER_NAME'] ?? 'customer'); ?>"
+                                    loading="lazy">
+                            <?php else: ?>
+                                <span class="text-muted">No photo</span>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <?php
                             echo $escapeHtml(
@@ -571,12 +775,12 @@ $timeSlots = [
                         </td>
                         <td>
                             <div class="d-flex flex-wrap justify-content-center gap-2">
-                                <?php if ($isPastBooking): ?>
+                                <?php if (!$canManageBooking): ?>
                                     <button
                                         type="button"
                                         class="btn-secondary-rounded"
                                         disabled
-                                        title="Actions are unavailable for past bookings.">
+                                        title="Cancelled bookings or bookings past their service slot cannot be edited.">
                                         Edit
                                     </button>
                                 <?php else: ?>
@@ -588,12 +792,12 @@ $timeSlots = [
                                         Edit
                                     </button>
                                 <?php endif; ?>
-                                <?php if ($isPastBooking): ?>
+                                <?php if (!$canManageBooking): ?>
                                     <button
                                         type="button"
                                         class="btn-secondary-rounded"
                                         disabled
-                                        title="Actions are unavailable for past bookings.">
+                                        title="Cancelled bookings or bookings past their service slot cannot be cancelled.">
                                         Cancel
                                     </button>
                                 <?php else: ?>
@@ -614,18 +818,21 @@ $timeSlots = [
     </table>
     <!-- Back to dashboard -->
     <div class="mt-4">
-        <a href="index.php?page=<?= e($dashboardRoute) ?>" class="btn-secondary-rounded">Back to Dashboard</a>
+        <a href="index.php?page=<?= $escapeHtml($dashboardRoute) ?>" class="btn-secondary-rounded">Back to Dashboard</a>
     </div>
 </div>
 
 <?php foreach ($bookings as $booking): ?>
     <?php
     $bookingId = (int)$booking['BOOKING_ID'];
-    $isPastBooking = !empty($booking['SERVICE_DATE'])
-        && $booking['SERVICE_DATE'] < $today;
+    $canManageBooking = ($booking['BOOKING_STATUS'] ?? '') !== 'cancelled'
+        && !$serviceSlotHasPassed(
+            $booking['SERVICE_DATE'] ?? null,
+            $booking['SERVICE_TIME'] ?? null
+        );
     ?>
 
-    <?php if (!$isPastBooking): ?>
+    <?php if ($canManageBooking): ?>
         <div
             class="modal fade"
             id="editBooking<?php echo $bookingId; ?>"
@@ -785,8 +992,7 @@ $timeSlots = [
                             aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        This permanently deletes the booking, its worker assignments,
-                        and any related payments and receipts. This action cannot be undone.
+                        This cancels the booking, adds a refund payment record and receipt. This action cannot be undone.
                     </div>
                     <div class="modal-footer">
                         <input type="hidden" name="action" value="cancel">
