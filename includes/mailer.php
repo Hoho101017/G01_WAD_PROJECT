@@ -1,4 +1,5 @@
 <?php
+// includes/mailer.php
 // Sends the site's emails through SMTP using PHPMailer.
 //
 // Interface:
@@ -17,32 +18,40 @@ const MAIL_COMPANY = 'Madam Housekeeping Company';
 function mail__config(): array {
     static $config = null;
     if ($config === null) {
-        $file   = __DIR__ . '/mail_config.php';         
+        $file   = __DIR__ . '/mail_config.php';          // fixed path, no user input
         $config = is_file($file) ? (array)(require $file) : [];
     }
     return $config;
 }
 
-/** Make PHPMailer available (Composer or a manual copy in includes/PHPMailer/). */
+/** Places where PHPMailer is looked for (fixed list, no user input). */
+function mail__phpmailer_locations(): array {
+    return [
+        'autoload' => dirname(__DIR__) . '/vendor/autoload.php',        // Composer
+        'src'      => [                                                  // manual copy of PHPMailer's src folder
+            __DIR__ . '/PHPMailer/src',
+            __DIR__ . '/PHPMailer-master/src',
+            dirname(__DIR__) . '/PHPMailer/src',
+            dirname(__DIR__) . '/PHPMailer-master/src',
+        ],
+    ];
+}
+
+/** Make PHPMailer available (Composer or a manual copy). Returns false if it cannot be found. */
 function mail__load_phpmailer(): bool {
-    $autoload = dirname(__DIR__) . 'vendor/autoload.php';
-    if (is_file($autoload)){
-        require_once $autoload;
+    $where = mail__phpmailer_locations();
+
+    if (is_file($where['autoload'])) {
+        require_once $where['autoload'];
         return true;
     }
-    return false;
-
-    $manual   = __DIR__ . '/../PHPMailer/src/PHPMailer.php';
-
-    if (is_file($autoload)) {
-        require_once $autoload;
-        return true;
-    }
-    if (is_file($manual)) {
-        require_once __DIR__ . 'PHPMailer/src/Exception.php';
-        require_once __DIR__ . 'PHPMailer/src/PHPMailer.php';
-        require_once __DIR__ . 'PHPMailer/src/SMTP.php';
-        return true;
+    foreach ($where['src'] as $dir) {
+        if (is_file($dir . '/PHPMailer.php') && is_file($dir . '/SMTP.php') && is_file($dir . '/Exception.php')) {
+            require_once $dir . '/Exception.php';
+            require_once $dir . '/PHPMailer.php';
+            require_once $dir . '/SMTP.php';
+            return true;
+        }
     }
     return false;
 }
@@ -88,22 +97,21 @@ function mail__send(string $toEmail, string $toName, string $subject, string $ht
         return false;
     }
     if (!mail__load_phpmailer()) {
-        error_log('Mailer: PHPMailer is not installed (run: composer require phpmailer/phpmailer).');
+        error_log('Mailer: PHPMailer not found. Expected vendor/autoload.php in the project root, or includes/PHPMailer/src/PHPMailer.php.');
         return false;
     }
 
     try {
         $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-        $mail->SMTPDebug = 2;                               // temp debug
-        $mail->Debugoutput = funtion ($str, $level){        
-            error_log("SMTP Debug [$level]: $str");
-        };
         $mail->isSMTP();
         $mail->Host       = (string)$cfg['host'];
         $mail->SMTPAuth   = true;
         $mail->Username   = (string)$cfg['username'];
         $mail->Password   = (string)$cfg['password'];
-        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+        // 'tls' (STARTTLS, port 587) is the default; 'ssl' (SMTPS, port 465) is the fallback
+        $mail->SMTPSecure = (($cfg['secure'] ?? 'tls') === 'ssl')
+            ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS
+            : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = (int)($cfg['port'] ?? 587);
         $mail->Timeout    = 10;
         $mail->CharSet    = 'UTF-8';
