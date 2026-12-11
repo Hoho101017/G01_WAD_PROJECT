@@ -1,12 +1,13 @@
 
 <style>
+
 /* MAIN PAGE */
 .home-page {
     max-width: 1150px;
     margin: auto;
     padding: 30px 20px 40px;
     font-family: Arial, sans-serif;
-    color: #172b3a;
+    color: #173c52;
 }
 
 /* HERO SECTION */
@@ -18,38 +19,11 @@
     background: linear-gradient(135deg, #e3f5ff, #f8fcff);
     border-radius: 18px;
     margin-bottom: 35px;
-    animation: fadeUp 0.8s ease;
 }
 
-<<<<<<< Updated upstream
-    .home-hero h1 {
-        font-size:42px;
-        font-weight:bold;
-        margin-bottom: 8px;
-    }
-    
-    .home-hero p {
-        font-size:15px;
-        margin-bottom: 15px;
-    }
-    
-    .home-btn {
-        display:inline-block;
-        padding: 9px 22px;
-        border: 1px solid #333;
-        border-radius:6px;
-        color:#111;
-        background-color:white;
-        text-decoration: none;
-        margin-right:10px;
-        text-align:center;
-        min-width:115px;
-    }
-=======
 .home-hero-content {
     flex: 1;
 }
->>>>>>> Stashed changes
 
 .home-label {
     color: #087eae;
@@ -77,6 +51,7 @@
     margin-top: 20px;
 }
 
+/* BUTTONS */
 .home-btn {
     display: inline-block;
     padding: 12px 22px;
@@ -85,7 +60,6 @@
     margin-right: 8px;
     margin-bottom: 8px;
     font-size: 14px;
-    transition: 0.3s;
 }
 
 .home-btn-primary {
@@ -100,7 +74,6 @@
 }
 
 .home-btn:hover {
-    transform: translateY(-3px);
     background: #075b85;
     color: white;
 }
@@ -111,6 +84,7 @@
     color: #476575;
 }
 
+/* HERO IMAGES */
 .home-hero-visual {
     flex: 1;
     position: relative;
@@ -135,7 +109,6 @@
     background: white;
     border-radius: 15px;
     box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-    animation: floatLogo 3s ease-in-out infinite;
 }
 
 .home-logo {
@@ -174,13 +147,11 @@
     border: 1px solid #d8eaf2;
     border-radius: 12px;
     padding: 22px;
-    transition: 0.3s;
     box-shadow: 0 3px 10px rgba(0,0,0,0.04);
 }
 
 .home-service-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 7px 18px rgba(0,0,0,0.10);
+    background: #f2f9fc;
     border-color: #0788bd;
 }
 
@@ -240,12 +211,10 @@
     border: 1px solid #d8eaf2;
     border-radius: 12px;
     padding: 20px;
-    transition: 0.3s;
 }
 
 .home-feedback-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    background: #f2f9fc;
 }
 
 .home-stars {
@@ -263,7 +232,7 @@
     font-weight: bold;
 }
 
-/* BOTTOM BOOKING BANNER */
+/* BOTTOM BOOKING SECTION */
 .home-bottom {
     background: #0788bd;
     color: white;
@@ -293,31 +262,8 @@
     margin-top: 8px;
 }
 
-/* SIMPLE ANIMATION */
-@keyframes floatLogo {
-    0% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-8px);
-    }
-
-    100% {
-        transform: translateY(0);
-    }
-}
-
-@keyframes fadeUp {
-    from {
-        opacity: 0;
-        transform: translateY(15px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.home-bottom a:hover {
+    background: #e3f5ff;
 }
 
 /* MOBILE RESPONSIVE */
@@ -371,6 +317,7 @@
     }
 
 }
+
 </style>
 
 
@@ -401,19 +348,24 @@
 
                 <a href="index.php?page=services"
                    class="home-btn home-btn-primary">
+
                     <i class="bi bi-house-check"></i>
                     Browse Services
+
                 </a>
 
                 <a href="index.php?page=contact_us"
                    class="home-btn home-btn-secondary">
+
                     <i class="bi bi-telephone"></i>
                     Contact Us
+
                 </a>
 
             </div>
 
             <div class="home-benefits">
+
                 <i class="bi bi-check-circle-fill"></i>
                 Reliable Service
 
@@ -421,6 +373,7 @@
 
                 <i class="bi bi-check-circle-fill"></i>
                 Easy Booking
+
             </div>
 
         </div>
@@ -504,10 +457,6 @@
 
             </div>
 
-            <div class="home-service-card">
-                Customized Cleaning
-            </div>
-
         </div>
 
     </section>
@@ -517,13 +466,10 @@
     <section class="home-section" id="about-us">
 
         <h2>About Us</h2>
-<<<<<<< Updated upstream
-=======
 
         <p class="home-description">
             Get to know more about Madam Housekeeping Company.
         </p>
->>>>>>> Stashed changes
 
         <div class="home-about-grid">
 
@@ -537,9 +483,8 @@
                 Ms. Voon Lee Sei.
 
                 We provide cleaning services for homes and
-                offices, from regular cleaning and deep
-                cleaning to move-in/move-out and customized
-                cleaning.
+                offices, including regular cleaning, deep
+                cleaning, and move-in/move-out cleaning.
 
             </div>
 
@@ -547,20 +492,26 @@
             <div class="home-about-box">
 
                 <div class="home-detail">
+
                     <i class="bi bi-person-fill"></i>
                     Founder: Ms. Voon Lee Sei
+
                 </div>
 
                 <div class="home-detail">
+
                     <i class="bi bi-telephone-fill"></i>
                     Phone: 082-555 0123
+
                 </div>
 
                 <div class="home-detail">
+
                     <i class="bi bi-clock-fill"></i>
                     Operating hours: Mon-Sat,
                     8:00 AM - 6:00 PM
                     (closed on Sunday)
+
                 </div>
 
             </div>
@@ -574,31 +525,30 @@
     <section class="home-section">
 
         <h2>Customer Feedback</h2>
-<<<<<<< Updated upstream
-=======
 
         <p class="home-description">
             See what our customers say about our services.
         </p>
->>>>>>> Stashed changes
 
         <div class="home-feedback-grid">
 
             <div class="home-feedback-card">
 
                 <div class="home-stars">
+
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
+
                 </div>
 
                 <p>
                     "Very neat and on time. Easy to book online."
                 </p>
 
-                <small>-  ALI (5/5)</small>
+                <small>- Sample Customer A (5/5)</small>
 
             </div>
 
@@ -606,18 +556,20 @@
             <div class="home-feedback-card">
 
                 <div class="home-stars">
+
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
+
                 </div>
 
                 <p>
                     "The team was friendly and my home looks new."
                 </p>
 
-                <small>- Akau (5/5)</small>
+                <small>- Sample Customer B (5/5)</small>
 
             </div>
 
@@ -625,18 +577,20 @@
             <div class="home-feedback-card">
 
                 <div class="home-stars">
+
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
                     <i class="bi bi-star-fill"></i>
+
                 </div>
 
                 <p>
                     "Good price for the deep cleaning service."
                 </p>
 
-                <small>- Muthu (5/5)</small>
+                <small>- Sample Customer C (5/5)</small>
 
             </div>
 
@@ -656,8 +610,10 @@
         </p>
 
         <a href="index.php?page=services">
+
             Book Your Service
             <i class="bi bi-arrow-right"></i>
+
         </a>
 
     </section>
