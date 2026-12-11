@@ -22,6 +22,75 @@ if (
 
 require_once __DIR__ . '/../includes/db_connect.php';
 
+// Until hosting supports scheduled status updates, use each service slot's end time for action eligibility.
+$serviceSlotEndTimes = [
+    '0800-1200' => '12:00:00',
+    '1300-1700' => '17:00:00'
+];
+$bookingTimeZone = new DateTimeZone('Asia/Kuala_Lumpur');
+$bookingRequestTime = new DateTimeImmutable('now', $bookingTimeZone);
+
+// Temporary page-load fallback; replace with a scheduled task once the hosting plan is decided.
+$localNow = $bookingRequestTime->format('Y-m-d H:i:s');
+$completeBookings = $conn->prepare(
+    "UPDATE booking
+     SET BOOKING_STATUS = 'completed'
+     WHERE BOOKING_STATUS = 'confirmed'
+       AND SERVICE_DATE IS NOT NULL
+       AND SERVICE_TIME IS NOT NULL
+       AND TIMESTAMP(
+           SERVICE_DATE,
+           CASE SERVICE_TIME
+               WHEN '0800-1200' THEN '12:00:00'
+               WHEN '1300-1700' THEN '17:00:00'
+           END
+       ) < ?"
+);
+if (!$completeBookings) {
+    error_log('Booking status refresh prepare failed: ' . $conn->error);
+    http_response_code(500);
+    exit('Unable to refresh booking statuses right now.');
+}
+$completeBookings->bind_param('s', $localNow);
+if (!$completeBookings->execute()) {
+    error_log('Booking status refresh failed: ' . $completeBookings->error);
+    $completeBookings->close();
+    http_response_code(500);
+    exit('Unable to refresh booking statuses right now.');
+}
+$completeBookings->close();
+
+$serviceSlotHasPassed = static function ($serviceDate, $serviceTime) use (
+    $serviceSlotEndTimes,
+    $bookingTimeZone,
+    $bookingRequestTime
+): bool {
+    if (
+        !is_string($serviceDate)
+        || $serviceDate === ''
+        || !is_string($serviceTime)
+        || !isset($serviceSlotEndTimes[$serviceTime])
+    ) {
+        return true;
+    }
+
+    $serviceEndText = $serviceDate . ' ' . $serviceSlotEndTimes[$serviceTime];
+    $serviceEnd = DateTimeImmutable::createFromFormat(
+        '!Y-m-d H:i:s',
+        $serviceEndText,
+        $bookingTimeZone
+    );
+    $dateErrors = DateTimeImmutable::getLastErrors();
+
+    return $serviceEnd === false
+        || $serviceEnd->format('Y-m-d H:i:s') !== $serviceEndText
+        || ($dateErrors !== false && (
+            $dateErrors['warning_count'] > 0
+            || $dateErrors['error_count'] > 0
+        ))
+        || $serviceEnd < $bookingRequestTime;
+};
+
 if (empty($_SESSION['booking_management_csrf'])) {
     $_SESSION['booking_management_csrf'] = bin2hex(random_bytes(32));
 }
@@ -241,12 +310,21 @@ if (
             $transactionStarted = true;
 
             $bookingCheck = $conn->prepare(
-                'SELECT BOOKING_STATUS FROM booking WHERE BOOKING_ID = ? FOR UPDATE'
+                'SELECT BOOKING_STATUS, SERVICE_DATE, SERVICE_TIME
+                 FROM booking
+                 WHERE BOOKING_ID = ?
+                 FOR UPDATE'
             );
             $bookingCheck->bind_param('i', $bookingId);
             $bookingCheck->execute();
             $existingBookingStatus = null;
-            $bookingCheck->bind_result($existingBookingStatus);
+            $existingServiceDate = null;
+            $existingServiceTime = null;
+            $bookingCheck->bind_result(
+                $existingBookingStatus,
+                $existingServiceDate,
+                $existingServiceTime
+            );
             $bookingExists = $bookingCheck->fetch();
             $bookingCheck->close();
 
@@ -255,10 +333,15 @@ if (
                 $transactionStarted = false;
                 $redirectWithMessage('That booking no longer exists.');
             }
-            if ($existingBookingStatus !== 'confirmed') {
+            if ($existingBookingStatus === 'cancelled') {
                 $conn->rollback();
                 $transactionStarted = false;
-                $redirectWithMessage('Completed/Cancelled bookings cannot be edited.');
+                $redirectWithMessage('Cancelled bookings cannot be edited.');
+            }
+            if ($serviceSlotHasPassed($existingServiceDate, $existingServiceTime)) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage('Bookings cannot be edited after their service slot has ended.');
             }
 
             $updateBooking = $conn->prepare(
@@ -309,7 +392,8 @@ if (
             $transactionStarted = true;
 
             $bookingCheck = $conn->prepare(
-                'SELECT b.BOOKING_STATUS, cs.SERVICE_PRICE, p.PAYMENT_METHOD
+                'SELECT b.BOOKING_STATUS, b.SERVICE_DATE, b.SERVICE_TIME,
+                        cs.SERVICE_PRICE, p.PAYMENT_METHOD
                  FROM booking AS b
                  INNER JOIN cleaning_service AS cs
                      ON cs.SERVICE_ID = b.SERVICE_ID
@@ -321,10 +405,14 @@ if (
             $bookingCheck->bind_param('i', $bookingId);
             $bookingCheck->execute();
             $existingBookingStatus = null;
+            $existingServiceDate = null;
+            $existingServiceTime = null;
             $bookingPrice = null;
             $paymentMethod = null;
             $bookingCheck->bind_result(
                 $existingBookingStatus,
+                $existingServiceDate,
+                $existingServiceTime,
                 $bookingPrice,
                 $paymentMethod
             );
@@ -336,10 +424,15 @@ if (
                 $transactionStarted = false;
                 $redirectWithMessage('That booking no longer exists.');
             }
-            if ($existingBookingStatus !== 'confirmed') {
+            if ($existingBookingStatus === 'cancelled') {
                 $conn->rollback();
                 $transactionStarted = false;
-                $redirectWithMessage('Completed or already cancelled bookings cannot be cancelled.');
+                $redirectWithMessage('This booking has already been cancelled.');
+            }
+            if ($serviceSlotHasPassed($existingServiceDate, $existingServiceTime)) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage('Bookings cannot be cancelled after their service slot has ended.');
             }
 
             if ($bookingPrice === null || !is_numeric($bookingPrice) || (float)$bookingPrice < 0) {
@@ -436,9 +529,9 @@ if (
             $cancelBooking = $conn->prepare(
                 'UPDATE booking
                  SET BOOKING_STATUS = \'cancelled\'
-                 WHERE BOOKING_ID = ? AND BOOKING_STATUS = \'confirmed\''
+                 WHERE BOOKING_ID = ? AND BOOKING_STATUS = ?'
             );
-            $cancelBooking->bind_param('i', $bookingId);
+            $cancelBooking->bind_param('is', $bookingId, $existingBookingStatus);
             $cancelBooking->execute();
             if ($cancelBooking->affected_rows !== 1) {
                 $cancelBooking->close();
@@ -612,7 +705,11 @@ $timeSlots = [
                     <?php
                     $bookingId = (int)$booking['BOOKING_ID'];
                     $serviceType = $booking['SERVICE_TYPE'] ?? '';
-                    $canManageBooking = ($booking['BOOKING_STATUS'] ?? '') === 'confirmed';
+                    $canManageBooking = ($booking['BOOKING_STATUS'] ?? '') !== 'cancelled'
+                        && !$serviceSlotHasPassed(
+                            $booking['SERVICE_DATE'] ?? null,
+                            $booking['SERVICE_TIME'] ?? null
+                        );
                     ?>
                     <tr>
                         <td class="text-center"><?php echo $bookingId; ?></td>
@@ -654,7 +751,7 @@ $timeSlots = [
                                         type="button"
                                         class="btn-secondary-rounded"
                                         disabled
-                                        title="Completed/Cancelled bookings cannot be edited.">
+                                        title="Cancelled bookings or bookings past their service slot cannot be edited.">
                                         Edit
                                     </button>
                                 <?php else: ?>
@@ -671,7 +768,7 @@ $timeSlots = [
                                         type="button"
                                         class="btn-secondary-rounded"
                                         disabled
-                                        title="Completed or already cancelled bookings cannot be cancelled.">
+                                        title="Cancelled bookings or bookings past their service slot cannot be cancelled.">
                                         Cancel
                                     </button>
                                 <?php else: ?>
@@ -695,7 +792,11 @@ $timeSlots = [
 <?php foreach ($bookings as $booking): ?>
     <?php
     $bookingId = (int)$booking['BOOKING_ID'];
-    $canManageBooking = ($booking['BOOKING_STATUS'] ?? '') === 'confirmed';
+    $canManageBooking = ($booking['BOOKING_STATUS'] ?? '') !== 'cancelled'
+        && !$serviceSlotHasPassed(
+            $booking['SERVICE_DATE'] ?? null,
+            $booking['SERVICE_TIME'] ?? null
+        );
     ?>
 
     <?php if ($canManageBooking): ?>

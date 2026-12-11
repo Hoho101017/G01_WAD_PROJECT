@@ -177,10 +177,6 @@
                 Move-in/Move-out Cleaning
             </div>
 
-            <div class="home-service-card">
-                Customized Cleaning
-            </div>
-
         </div>
 
     </section>
@@ -201,9 +197,8 @@
                 Ms. Voon Lee Sei.
 
                 We provide cleaning services for homes and
-                offices, from regular cleaning and deep
-                cleaning to move-in/move-out and customized
-                cleaning.
+                offices, including regular cleaning, deep
+                cleaning, and move-in/move-out cleaning.
 
             </div>
 

@@ -17,8 +17,7 @@ $paymentMethods = ['Online Banking', 'e-Wallet'];
 $serviceTypes = [
     'R' => 'Regular Cleaning',
     'D' => 'Deep Cleaning',
-    'M' => 'Move-in / Move-out Cleaning',
-    'C' => 'Customized Cleaning'
+    'M' => 'Move-in / Move-out Cleaning'
 ];
 
 // Service Time Slots

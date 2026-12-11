@@ -212,7 +212,7 @@ function buildSimplePdf(string $title, string $subtitle, string $summaryLine, ar
         $stream,
         $margin,
         $y,
-        'Total Amount: RM ' . number_format($totalAmount, 2),
+        'Net Amount: RM ' . number_format($totalAmount, 2),
         11,
         true
     );
@@ -290,15 +290,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report'])) {
         $sql = "
             SELECT
                 p.PAYMENT_ID,
-                m.CUSTOMER_NAME,
-                cs.SERVICE_TYPE,
                 p.PAYMENT_DATETIME,
                 p.PAYMENT_METHOD,
-                p.PAYMENT_AMOUNT
+                p.PAYMENT_AMOUNT,
+                CASE
+                    WHEN p.PAYMENT_AMOUNT < 0 OR p.REFUND_BOOKING_ID IS NOT NULL THEN 1
+                    ELSE 0
+                END AS IS_REFUND,
+                CASE
+                    WHEN p.REFUND_BOOKING_ID IS NOT NULL THEN refund_member.CUSTOMER_NAME
+                    ELSE charge_context.CUSTOMER_NAME
+                END AS CUSTOMER_NAME,
+                CASE
+                    WHEN p.REFUND_BOOKING_ID IS NOT NULL THEN refund_service.SERVICE_TYPE
+                    WHEN charge_context.BOOKING_COUNT > 1 THEN 'MULTIPLE'
+                    ELSE charge_context.SERVICE_TYPE
+                END AS SERVICE_TYPE
             FROM payment AS p
-            LEFT JOIN booking AS b ON p.BOOKING_ID = b.BOOKING_ID
-            LEFT JOIN registered_member AS m ON b.CUSTOMER_ID = m.CUSTOMER_ID
-            LEFT JOIN cleaning_service AS cs ON b.SERVICE_ID = cs.SERVICE_ID
+            LEFT JOIN booking AS refund_booking
+                ON refund_booking.BOOKING_ID = p.REFUND_BOOKING_ID
+            LEFT JOIN registered_member AS refund_member
+                ON refund_member.CUSTOMER_ID = refund_booking.CUSTOMER_ID
+            LEFT JOIN cleaning_service AS refund_service
+                ON refund_service.SERVICE_ID = refund_booking.SERVICE_ID
+            LEFT JOIN (
+                SELECT b.PAYMENT_ID,
+                       MIN(rm.CUSTOMER_NAME) AS CUSTOMER_NAME,
+                       COUNT(DISTINCT b.BOOKING_ID) AS BOOKING_COUNT,
+                       MIN(cs.SERVICE_TYPE) AS SERVICE_TYPE
+                FROM booking AS b
+                LEFT JOIN registered_member AS rm
+                    ON rm.CUSTOMER_ID = b.CUSTOMER_ID
+                LEFT JOIN cleaning_service AS cs
+                    ON cs.SERVICE_ID = b.SERVICE_ID
+                GROUP BY b.PAYMENT_ID
+            ) AS charge_context
+                ON charge_context.PAYMENT_ID = p.PAYMENT_ID
+                AND p.REFUND_BOOKING_ID IS NULL
             WHERE p.PAYMENT_DATETIME >= ?
               AND p.PAYMENT_DATETIME < DATE_ADD(?, INTERVAL 1 DAY)
             ORDER BY p.PAYMENT_DATETIME DESC, p.PAYMENT_ID DESC
@@ -316,7 +344,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report'])) {
             'R' => 'Regular Cleaning',
             'D' => 'Deep Cleaning',
             'M' => 'Move-in/Move-out Cleaning',
-            'C' => 'Customized Cleaning'
+            'MULTIPLE' => 'Multiple Services'
         ];
 
         $totalAmount = 0;
@@ -324,8 +352,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report'])) {
         while ($row = $result->fetch_assoc()) {
             $serviceType = $row['SERVICE_TYPE'] ?? '';
 
-            $row['SERVICE_DISPLAY'] =
-                $serviceNames[$serviceType] ?? ($serviceType ?: '-');
+            $serviceDisplay = $serviceNames[$serviceType] ?? ($serviceType ?: '-');
+            $row['SERVICE_DISPLAY'] = !empty($row['IS_REFUND'])
+                ? '[REFUND] ' . $serviceDisplay
+                : $serviceDisplay;
 
             $totalAmount += (float)$row['PAYMENT_AMOUNT'];
             $rows[] = $row;
@@ -381,7 +411,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report'])) {
 
             fputcsv($output, []);
             fputcsv($output, ['Total Transactions', count($rows)]);
-            fputcsv($output, ['Total Amount (RM)', number_format($totalAmount, 2, '.', '')]);
+            fputcsv($output, ['Net Amount (RM)', number_format($totalAmount, 2, '.', '')]);
 
             fclose($output);
             exit;
@@ -397,7 +427,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report'])) {
                 'Madam Housekeeping Company',
                 "Transaction Report | {$periodLabel}: {$fromLabel} to {$toLabel}",
                 'Total Transactions: ' . count($rows) .
-                ' | Total Amount: RM ' . number_format($totalAmount, 2),
+                ' | Net Amount: RM ' . number_format($totalAmount, 2),
                 $rows
             );
 

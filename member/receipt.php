@@ -7,9 +7,24 @@ $ids = isset($_GET['payment_id'])
     ? [(int) $_GET['payment_id']]
     : ($_SESSION['last_payment_ids'] ?? []);
 
-// get_orders() filters by member, so nobody can open another member's receipt
-$orders = $ids ? get_orders($conn, (string) $_SESSION['user_id'], $ids) : [];
-$total  = array_sum(array_column($orders, 'SERVICE_PRICE'));
+// The receipt lookup supports charge and refund IDs and limits results to this member's bookings.
+$orders = is_array($ids)
+    ? get_payment_receipts($conn, (string) $_SESSION['user_id'], $ids)
+    : [];
+$total = array_sum(array_map(
+    static function ($order) {
+        $paymentAmount = (float) ($order['PAYMENT_AMOUNT'] ?? 0);
+        return $paymentAmount < 0
+            ? $paymentAmount
+            : (float) ($order['SERVICE_PRICE'] ?? 0);
+    },
+    $orders
+));
+$allRefunds = $orders
+    && count(array_filter(
+        $orders,
+        static fn($order) => (float) ($order['PAYMENT_AMOUNT'] ?? 0) < 0
+    )) === count($orders);
 ?>
 <style>
     .receipt-box { border: 1px solid #222; border-radius: 8px; background: #fff; padding: 24px; margin-bottom: 16px; }
@@ -25,21 +40,32 @@ $total  = array_sum(array_column($orders, 'SERVICE_PRICE'));
     <?php endif; ?>
 
     <?php foreach ($orders as $o): $v = order_view($o); ?>
+        <?php
+        // Refund payment amounts are negative, so the receipt can label and display them without changing the receipt table.
+        $isRefund = (float) ($o['PAYMENT_AMOUNT'] ?? 0) < 0;
+        $amount = $isRefund
+            ? '-RM' . number_format(abs((float) $o['PAYMENT_AMOUNT']), 2)
+            : $v['amount'];
+        ?>
         <div class="receipt-box">
-            <h5 class="fw-bold"><?= h($o['COMPANY_NAME'] ?? 'Madam Housekeeping Company') ?></h5>
+            <h5 class="fw-bold">
+                <?= h($o['COMPANY_NAME'] ?? 'Madam Housekeeping Company') ?>
+                <?php if ($isRefund): ?><span class="text-danger">[REFUND]</span><?php endif; ?>
+            </h5>
             <hr>
             <dl class="row mb-0">
                 <?php foreach ([
                     'Receipt No.'       => $o['RECEIPT_ID'] ?? '-',
                     'Order ID'          => $v['id'],
-                    'Paid On'           => date('j F Y, h:i A', strtotime($o['PAYMENT_DATETIME'])),
-                    'Service'           => $v['type'],
+                    $isRefund ? 'Refunded On' : 'Paid On'
+                                        => date('j F Y, h:i A', strtotime($o['PAYMENT_DATETIME'])),
+                    'Service'           => ($isRefund ? '[REFUND] ' : '') . $v['type'],
                     'Service Date'      => $v['date'],
                     'Service Time'      => $v['time'],
                     'Address'           => $o['SERVICE_ADDRESS'],
                     'Number of Workers' => $v['workers'],
                     'Payment Method'    => $o['PAYMENT_METHOD'],
-                    'Amount'            => $v['amount'],
+                    'Amount'            => $amount,
                 ] as $label => $value): ?>
                     <dt class="col-sm-4"><?= h($label) ?></dt>
                     <dd class="col-sm-8"><?= h($value) ?></dd>
@@ -49,7 +75,11 @@ $total  = array_sum(array_column($orders, 'SERVICE_PRICE'));
     <?php endforeach; ?>
 
     <?php if (count($orders) > 1): ?>
-        <p class="fw-bold fs-5 text-end">Total Paid: RM<?= number_format($total, 2) ?></p>
+        <?php if ($allRefunds): ?>
+            <p class="fw-bold fs-5 text-end">Total Refunded: RM<?= number_format(abs($total), 2) ?></p>
+        <?php else: ?>
+            <p class="fw-bold fs-5 text-end">Net Total: RM<?= number_format($total, 2) ?></p>
+        <?php endif; ?>
     <?php endif; ?>
 
     <div class="no-print d-flex justify-content-end gap-2">
