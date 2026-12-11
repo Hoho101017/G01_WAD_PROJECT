@@ -1,9 +1,11 @@
 <?php
 
+//UI-03
+
+// Start the session if it hasn't been started yet
  if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-//UI-03
 
 // Service information for the prototype
 require_once __DIR__ . '/../includes/db_connect.php';
@@ -96,7 +98,6 @@ if ($result) {
 </section>
 
 <!-- CLEANING SERVICES -->
-
 <section class="services-section">
 
     <div class="d-flex flex-wrap justify-content-between
@@ -151,7 +152,8 @@ if ($result) {
 
             <?php foreach ($services as $service): ?>
 
-                <div class="col-12 col-sm-6 col-lg-3 service-item"
+                <!-- Service card with searchable lowercase name and description data attribute-->                
+                 <div class="col-12 col-sm-6 col-lg-3 service-item"
                      data-service-name="<?php echo htmlspecialchars(strtolower($service['name'] . ' ' . $service['description'])); ?>">
 
                     <div class="card h-100 shadow-sm service-card">
@@ -173,22 +175,17 @@ if ($result) {
 
                             <div class="mt-auto d-flex gap-2">
 
-                                <!-- Details Button -->
-
+                                <!-- Details Button (Bootstrap modal trigger button) -->
                                 <button
                                     type="button"
                                     class="btn btn-outline-primary btn-sm flex-fill"
-                                    data-bs-toggle="modal"
+                                    data-bs-toggle="modal"  
                                     data-bs-target="#serviceDetailsModal"
 
                                     data-name="<?php echo htmlspecialchars($service['name'], ENT_QUOTES, 'UTF-8'); ?>"
-
                                     data-description="<?php echo htmlspecialchars($service['description'], ENT_QUOTES, 'UTF-8'); ?>"
-
                                     data-price="<?php echo htmlspecialchars($service['price_label'], ENT_QUOTES, 'UTF-8'); ?>"
-
                                     data-detail-label="<?php echo htmlspecialchars($service['detail_label'], ENT_QUOTES, 'UTF-8'); ?>"
-
                                     data-detail-value="<?php echo htmlspecialchars((string)$service['detail_value'], ENT_QUOTES, 'UTF-8'); ?>">
 
                                     Details
@@ -197,12 +194,12 @@ if ($result) {
 
                                 <!-- Book Button -->
 
-				<a href="index.php?page=booking&service_id=<?php echo urlencode((string)$service['id']); ?>"
-   					class="btn btn-primary btn-sm w-100">
+				                <a href="index.php?page=booking&service_id=<?php echo urlencode((string)$service['id']); ?>"
+   					            class="btn btn-primary btn-sm w-100">
 
-    				Book
+    				                Book
 
-				</a>
+				                </a>
 
                                 </form>
 
@@ -215,8 +212,9 @@ if ($result) {
                 </div>
 
             <?php endforeach; ?>
-
-        <?php else: ?>
+        
+        <!--No services available-->
+        <?php else: ?> 
 
             <div class="col-12 text-center py-4">
 
@@ -230,7 +228,7 @@ if ($result) {
 
 
         <!-- No Search Results -->
-
+        <!-- This message is hidden by default (display: none;) -->
         <div id="noServicesMessage"
              class="col-12 text-center py-4"
              style="display: none;">
@@ -246,9 +244,9 @@ if ($result) {
 </section>
 
 
-
 <!-- SERVICE DETAILS MODAL -->
-
+<!-- Connects this modal directly to
+    button's data-bs-target="#serviceDetailsModal" -->
 <div class="modal fade"
      id="serviceDetailsModal"
      tabindex="-1"
@@ -340,17 +338,17 @@ if ($result) {
 
 
 <!-- JAVASCRIPT -->
+<!-- JAVASCRIPT is used to listen for events, filter services, and display modal details -->
 
 <script>
 
 
-// SEARCH SERVICES
+// SEARCH SERVICES FUNCTION
 
 document.getElementById('serviceSearchForm')
     .addEventListener('submit', function(event) {
 
         event.preventDefault();
-
         filterServices();
 
     });
@@ -359,7 +357,8 @@ document.getElementById('serviceSearchForm')
 document.getElementById('serviceSearch')
     .addEventListener('input', filterServices);
 
-
+// Without reloading the page
+// Filter services based on search input
 function filterServices() {
 
     const searchValue = document
@@ -379,7 +378,6 @@ function filterServices() {
         if (serviceName.includes(searchValue)) {
 
             item.style.display = '';
-
             visibleCount++;
 
         } else {
@@ -392,6 +390,7 @@ function filterServices() {
 
 
     // Display message when no service matches
+    // if visibleCount=0, display=block, else display=none
     document.getElementById('noServicesMessage')
         .style.display = visibleCount === 0 ? 'block' : 'none';
 
@@ -401,30 +400,24 @@ function filterServices() {
 
 // DISPLAY SERVICE DETAILS IN MODAL
 
+// When the modal is triggered, populate it with the service details
+// All services share the same modal
 const serviceModal = document.getElementById('serviceDetailsModal');
 
 serviceModal.addEventListener('show.bs.modal', function(event) {
 
     const button = event.relatedTarget;
-
     const name = button.getAttribute('data-name');
-
     const description = button.getAttribute('data-description');
-
     const price = button.getAttribute('data-price');
-
     const detailLabel = button.getAttribute('data-detail-label');
-
     const detailValue = button.getAttribute('data-detail-value');
 
 
     // Update modal information
     document.getElementById('modalServiceName').textContent = name;
-
     document.getElementById('modalDescription').textContent = description;
-
     document.getElementById('modalPrice').textContent = price;
-
     document.getElementById('modalDetailLabel').textContent = detailLabel + ':';
 
 
@@ -433,20 +426,17 @@ serviceModal.addEventListener('show.bs.modal', function(event) {
 
     includesList.innerHTML = '';
 
+    // Check if detailValue is not empty or null
     if (detailValue && detailValue.trim() !== '') {
 
         const listItem = document.createElement('li');
-
         listItem.textContent = detailValue;
-
         includesList.appendChild(listItem);
 
     } else {
 
         const listItem = document.createElement('li');
-
         listItem.textContent = 'No additional information available.';
-
         includesList.appendChild(listItem);
 
     }
