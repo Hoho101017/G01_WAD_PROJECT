@@ -37,7 +37,9 @@ $total  = array_sum(array_column($orders, 'SERVICE_PRICE'));
                     'Service Date'      => $v['date'],
                     'Service Time'      => $v['time'],
                     'Address'           => $o['SERVICE_ADDRESS'],
-                    'Number of Workers' => $v['workers'],
+                    'Additional Notes' => !empty($o['ADDITIONAL_NOTES'])
+                                            ? $o['ADDITIONAL_NOTES']
+                                            : '-',
                     'Payment Method'    => $o['PAYMENT_METHOD'],
                     'Amount'            => $v['amount'],
                 ] as $label => $value): ?>
