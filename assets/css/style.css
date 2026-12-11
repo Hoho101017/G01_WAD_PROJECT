@@ -137,14 +137,13 @@ h5 {
 
 
 /* Cards */
-/* Cards */
 .card {
     background-color: var(--white);
     border: 1px solid #BAE6FD;
     border-radius: 12px;
 
     width: 100%;
-    max-width: 400px;
+    max-width: 400px auto;
     padding: 25px;
     margin: 20px auto;
 }
@@ -236,17 +235,17 @@ h5 {
 /* WHATSAPP BUTTON STYLING */
 .whatsapp-float {
     display: flex !important;
-    width: 50px !important;
-    height: 50px !important;
-    margin: 20px 0 15px auto;
+    width: 80px !important;
+    height: 80px !important;
+    margin: 5px 0 10px auto;
     justify-content: center;
     align-items: center;
 }
 
 .whatsapp-float img {
-    width: 50px !important;
-    height: 50px !important;
-    max-width: 50px !important;
+    width: 80px !important;
+    height: 80px !important;
+    max-width: 80px !important;
     object-fit: contain;
     display: block;
 }

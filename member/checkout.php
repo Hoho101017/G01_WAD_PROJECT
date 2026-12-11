@@ -13,50 +13,204 @@ if (session_status() === PHP_SESSION_NONE) {
 // Payment Methods (same values as the payment table)
 $paymentMethods = ['Online Banking', 'e-Wallet'];
 
-// Cart Items From cart.php
-$cart = $_SESSION['booking_cart'] ?? [];
+// Service Types
+$serviceTypes = [
+    'R' => 'Regular Cleaning',
+    'D' => 'Deep Cleaning',
+    'M' => 'Move-in / Move-out Cleaning',
+    'C' => 'Customized Cleaning'
+];
+
+// Service Time Slots
+$timeSlots = [
+    '0800-1200' => '08:00 AM - 12:00 PM',
+    '1300-1700' => '01:00 PM - 05:00 PM'
+];
+
+// Customer ID
+$customerId = isset($_SESSION['user_id'])
+    ? (int) $_SESSION['user_id']
+    : 0;
+
+// Cart Items Selected From cart.php
+$selectedCartIds = $_SESSION['checkout_item_ids'] ?? [];
 
 // Checkout Now From booking.php Saves One Pending Booking
-if (count($cart) === 0 && isset($_SESSION['pending_booking'])) {
-    $cart = [$_SESSION['pending_booking']];
-}
+$pendingBooking = $_SESSION['pending_booking'] ?? null;
 
 // Retrieve Service Price And Number Of Workers From Database
 $orderItems = [];
 $total = 0;
-$serviceId = 0;
-
-$stmt = $conn->prepare("
-    SELECT cs.SERVICE_PRICE, mc.WORKER_NUMBER
-    FROM cleaning_service cs
-    LEFT JOIN move_in_out_cleaning mc
-        ON cs.SERVICE_ID = mc.SERVICE_ID
-    WHERE cs.SERVICE_ID = ?
-");
-$stmt->bind_param("i", $serviceId);
-
-foreach ($cart as $item) {
-
-    $serviceId = (int) $item['service_id'];
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-
-    if ($row) {
-        $item['price'] = (float) $row['SERVICE_PRICE'];
-        $item['workers'] = $row['WORKER_NUMBER'];
-        $item['qty'] = $item['qty'] ?? 1;
-
-        $orderItems[] = $item;
-
-        $total = $total + ($item['price'] * $item['qty']);
-    }
-}
-
-$stmt->close();
+$isCartCheckout = false;
 
 // Form Messages
 $errorMessage = '';
 $redirect = '';
+
+// Check Whether Customer Is Logged In
+if ($customerId <= 0) {
+    $errorMessage = 'Please log in before proceeding with payment.';
+}
+
+// Retrieve Selected Cart Items
+elseif (is_array($selectedCartIds) && count($selectedCartIds) > 0) {
+
+    $isCartCheckout = true;
+
+    // Validate Selected Cart Item IDs
+    $selectedCartIds = array_values(array_unique(array_filter(
+        array_map('intval', $selectedCartIds),
+        function ($id) {
+            return $id > 0;
+        }
+    )));
+
+    if (count($selectedCartIds) === 0) {
+
+        $errorMessage = 'Please select at least one service from your cart.';
+
+    } else {
+
+        // Prepare Selected Cart Item Query
+        $placeholders = implode(',', array_fill(0, count($selectedCartIds), '?'));
+
+        $sql = "
+            SELECT
+                mc.ITEM_ID,
+                mc.SERVICE_ID,
+                mc.TEMP_SERVICE_DATE,
+                mc.TEMP_SERVICE_TIME,
+                mc.TEMP_SERVICE_ADDRESS,
+                mc.TEMP_ADDITIONAL_NOTES,
+                cs.SERVICE_PRICE,
+                cs.SERVICE_TYPE,
+                cs.SERVICE_DESCRIPTION,
+                mic.WORKER_NUMBER
+
+            FROM member_cart mc
+
+            INNER JOIN cleaning_service cs
+                ON mc.SERVICE_ID = cs.SERVICE_ID
+
+            LEFT JOIN move_in_out_cleaning mic
+                ON cs.SERVICE_ID = mic.SERVICE_ID
+
+            WHERE mc.CUSTOMER_ID = ?
+            AND mc.ITEM_ID IN ($placeholders)
+
+            ORDER BY mc.ITEM_ID DESC
+        ";
+
+        $stmt = $conn->prepare($sql);
+
+        // Bind Customer ID And Selected Item IDs
+        $bindValues = array_merge([$customerId], $selectedCartIds);
+        $types = str_repeat('i', count($bindValues));
+
+        $bindParams = [];
+
+        foreach ($bindValues as $key => $value) {
+            $bindParams[$key] = &$bindValues[$key];
+        }
+
+        array_unshift($bindParams, $types);
+
+        call_user_func_array([$stmt, 'bind_param'], $bindParams);
+
+        $stmt->execute();
+
+        $result = $stmt->get_result();
+
+        while ($row = $result->fetch_assoc()) {
+
+            $serviceType = $row['SERVICE_TYPE'];
+
+            $orderItems[] = [
+                'item_id' => (int) $row['ITEM_ID'],
+                'service_id' => (int) $row['SERVICE_ID'],
+                'service_name' => $serviceTypes[$serviceType]
+                    ?? $row['SERVICE_DESCRIPTION'],
+                'price' => (float) $row['SERVICE_PRICE'],
+                'workers' => $row['WORKER_NUMBER'],
+                'service_date' => $row['TEMP_SERVICE_DATE'],
+                'service_time' => $row['TEMP_SERVICE_TIME'],
+                'service_address' => $row['TEMP_SERVICE_ADDRESS'],
+                'additional_notes' => $row['TEMP_ADDITIONAL_NOTES']
+            ];
+
+            $total += (float) $row['SERVICE_PRICE'];
+        }
+
+        $stmt->close();
+
+        // Ensure All Selected Items Belong To The Customer
+        if (count($orderItems) !== count($selectedCartIds)) {
+            $orderItems = [];
+            $total = 0;
+            $errorMessage = 'Some selected cart items could not be found. Please return to your cart and try again.';
+        }
+    }
+}
+
+// Retrieve One Pending Booking From booking.php
+elseif ($pendingBooking !== null) {
+
+    $serviceId = (int) ($pendingBooking['service_id'] ?? 0);
+
+    if ($serviceId > 0) {
+
+        $stmt = $conn->prepare("
+            SELECT
+                cs.SERVICE_ID,
+                cs.SERVICE_PRICE,
+                cs.SERVICE_TYPE,
+                cs.SERVICE_DESCRIPTION,
+                mic.WORKER_NUMBER
+
+            FROM cleaning_service cs
+
+            LEFT JOIN move_in_out_cleaning mic
+                ON cs.SERVICE_ID = mic.SERVICE_ID
+
+            WHERE cs.SERVICE_ID = ?
+        ");
+
+        $stmt->bind_param("i", $serviceId);
+        $stmt->execute();
+
+        $row = $stmt->get_result()->fetch_assoc();
+
+        $stmt->close();
+
+        if ($row) {
+
+            $serviceType = $row['SERVICE_TYPE'];
+
+            $orderItems[] = [
+                'item_id' => null,
+                'service_id' => (int) $row['SERVICE_ID'],
+                'service_name' => $serviceTypes[$serviceType]
+                    ?? $row['SERVICE_DESCRIPTION'],
+                'price' => (float) $row['SERVICE_PRICE'],
+                'workers' => $row['WORKER_NUMBER'],
+                'service_date' => $pendingBooking['service_date'] ?? '',
+                'service_time' => $pendingBooking['service_time'] ?? '',
+                'service_address' => $pendingBooking['service_address'] ?? '',
+                'additional_notes' => $pendingBooking['additional_notes'] ?? ''
+            ];
+
+            $total = (float) $row['SERVICE_PRICE'];
+
+        } else {
+
+            $errorMessage = 'The selected service could not be found.';
+        }
+
+    } else {
+
+        $errorMessage = 'Invalid booking information.';
+    }
+}
 
 // Process Payment
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -64,110 +218,219 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Retrieve Form Data
     $paymentMethod = $_POST['payment_method'] ?? '';
 
+    // Validate Customer
+    if ($customerId <= 0) {
+
+        $errorMessage = 'Please log in before proceeding with payment.';
+
+    }
+
     // Validate Cart
-    if (count($orderItems) === 0) {
-        $errorMessage = 'Your cart is empty.';
+    elseif (count($orderItems) === 0) {
+
+        $errorMessage = 'There are no services to pay for.';
+
     }
 
     // Validate Payment Method
-    elseif (!in_array($paymentMethod, $paymentMethods)) {
+    elseif (!in_array($paymentMethod, $paymentMethods, true)) {
+
         $errorMessage = 'Please select a valid payment method.';
+
     }
 
     else {
 
-        $customerId = $_SESSION['user_id'];
         $companyName = 'Madam Housekeeping Company';
-        $paymentIds = [];
 
         try {
 
             // Start Transaction (all rows are saved together or not at all)
             $conn->begin_transaction();
 
-            // Prepare Insert Statements
-            $bookingStmt = $conn->prepare("
-                INSERT INTO booking
-                    (BOOKING_ID, CUSTOMER_ID, SERVICE_ID, BOOKING_DATE, SERVICE_DATE,
-                     SERVICE_TIME, SERVICE_ADDRESS, ADDITIONAL_NOTES)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            // Generate One Payment ID
+            $result = $conn->query("
+                SELECT COALESCE(MAX(PAYMENT_ID), 0) + 1 AS next_id
+                FROM payment
+                FOR UPDATE
             ");
 
-            $paymentStmt = $conn->prepare("
-                INSERT INTO payment
-                    (PAYMENT_ID, BOOKING_ID, PAYMENT_METHOD, PAYMENT_AMOUNT, PAYMENT_DATETIME)
-                VALUES (?, ?, ?, ?, ?)
+            $paymentId = (int) $result->fetch_assoc()['next_id'];
+
+            // Generate Receipt ID
+            $result = $conn->query("
+                SELECT COALESCE(MAX(RECEIPT_ID), 0) + 1 AS next_id
+                FROM receipt
+                FOR UPDATE
             ");
 
-            $receiptStmt = $conn->prepare("
-                INSERT INTO receipt (RECEIPT_ID, PAYMENT_ID, COMPANY_NAME)
-                VALUES (?, ?, ?)
+            $receiptId = (int) $result->fetch_assoc()['next_id'];
+
+            // Generate First Booking ID
+            $result = $conn->query("
+                SELECT COALESCE(MAX(BOOKING_ID), 0) + 1 AS next_id
+                FROM booking
+                FOR UPDATE
             ");
 
-            $bookingId = 0;
-            $paymentId = 0;
-            $receiptId = 0;
-            $itemServiceId = 0;
-            $bookingDate = date('Y-m-d');
+            $bookingId = (int) $result->fetch_assoc()['next_id'];
+
+            // Payment Date And Time
             $paymentDateTime = date('Y-m-d H:i:s');
+
+            // Insert One Payment Record For All Selected Services
+            $paymentStmt = $conn->prepare("
+                INSERT INTO payment (
+                    PAYMENT_ID,
+                    PAYMENT_METHOD,
+                    PAYMENT_AMOUNT,
+                    PAYMENT_DATETIME
+                )
+                VALUES (?, ?, ?, ?)
+            ");
+
+            $paymentStmt->bind_param(
+                "isds",
+                $paymentId,
+                $paymentMethod,
+                $total,
+                $paymentDateTime
+            );
+
+            $paymentStmt->execute();
+
+            // Prepare Insert Booking Statement
+            $bookingStmt = $conn->prepare("
+                INSERT INTO booking (
+                    BOOKING_ID,
+                    CUSTOMER_ID,
+                    SERVICE_ID,
+                    PAYMENT_ID,
+                    BOOKING_DATE,
+                    SERVICE_DATE,
+                    SERVICE_TIME,
+                    SERVICE_ADDRESS,
+                    ADDITIONAL_NOTES
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ");
+
+            $bookingDate = date('Y-m-d');
+
+            $itemServiceId = 0;
             $serviceDate = '';
             $serviceTime = '';
             $serviceAddress = '';
             $additionalNotes = '';
-            $amount = 0;
 
             $bookingStmt->bind_param(
-                "isisssss",
-                $bookingId, $customerId, $itemServiceId, $bookingDate,
-                $serviceDate, $serviceTime, $serviceAddress, $additionalNotes
+                "iiiisssss",
+                $bookingId,
+                $customerId,
+                $itemServiceId,
+                $paymentId,
+                $bookingDate,
+                $serviceDate,
+                $serviceTime,
+                $serviceAddress,
+                $additionalNotes
             );
-            $paymentStmt->bind_param(
-                "iisds",
-                $paymentId, $bookingId, $paymentMethod, $amount, $paymentDateTime
-            );
-            $receiptStmt->bind_param("iis", $receiptId, $paymentId, $companyName);
 
-            // Save Each Cart Item (one booking for each quantity)
+            // Save Each Selected Service As A Separate Booking
             foreach ($orderItems as $item) {
 
                 $itemServiceId = (int) $item['service_id'];
                 $serviceDate = $item['service_date'];
                 $serviceTime = $item['service_time'];
-                $serviceAddress = substr($item['service_address'], 0, 100);
-                $additionalNotes = substr($item['additional_notes'], 0, 200);
-                $amount = $item['price'];
+                $serviceAddress = $item['service_address'];
+                $additionalNotes = $item['additional_notes'];
 
-                for ($n = 0; $n < $item['qty']; $n++) {
+                // Use The Same Payment ID For Every Booking
+                $bookingStmt->execute();
 
-                    // The ID columns are not auto increment, so use the next number
-                    $result = $conn->query("SELECT COALESCE(MAX(BOOKING_ID), 0) + 1 AS next_id FROM booking FOR UPDATE");
-                    $bookingId = (int) $result->fetch_assoc()['next_id'];
-                    $bookingStmt->execute();
-
-                    $result = $conn->query("SELECT COALESCE(MAX(PAYMENT_ID), 0) + 1 AS next_id FROM payment FOR UPDATE");
-                    $paymentId = (int) $result->fetch_assoc()['next_id'];
-                    $paymentStmt->execute();
-
-                    $result = $conn->query("SELECT COALESCE(MAX(RECEIPT_ID), 0) + 1 AS next_id FROM receipt FOR UPDATE");
-                    $receiptId = (int) $result->fetch_assoc()['next_id'];
-                    $receiptStmt->execute();
-
-                    $paymentIds[] = $paymentId;
-                }
+                // Generate Next Booking ID
+                $bookingId++;
             }
 
+            // Prepare Insert Receipt Statement
+            $receiptStmt = $conn->prepare("
+                INSERT INTO receipt (
+                    RECEIPT_ID,
+                    PAYMENT_ID,
+                    COMPANY_NAME
+                )
+                VALUES (?, ?, ?)
+            ");
+
+            // One Receipt For One Payment
+            $receiptStmt->bind_param(
+                "iis",
+                $receiptId,
+                $paymentId,
+                $companyName
+            );
+
+            $receiptStmt->execute();
+
+            // Remove Only The Selected Cart Items After Successful Payment
+            if ($isCartCheckout) {
+
+                $deleteStmt = $conn->prepare("
+                    DELETE FROM member_cart
+                    WHERE ITEM_ID = ?
+                    AND CUSTOMER_ID = ?
+                ");
+
+                $deleteItemId = 0;
+
+                $deleteStmt->bind_param(
+                    "ii",
+                    $deleteItemId,
+                    $customerId
+                );
+
+                foreach ($orderItems as $item) {
+
+                    $deleteItemId = (int) $item['item_id'];
+
+                    $deleteStmt->execute();
+
+                    // Clear Temporary Quantity Session
+                    unset($_SESSION['cart_quantities'][$deleteItemId]);
+                }
+
+                $deleteStmt->close();
+            }
+
+            // Close Prepared Statements
+            $paymentStmt->close();
+            $bookingStmt->close();
+            $receiptStmt->close();
+
+            // Commit Transaction
             $conn->commit();
 
-            // Clear Cart And Save Payment IDs For The Receipt Page
-            unset($_SESSION['booking_cart'], $_SESSION['pending_booking']);
-            $_SESSION['last_payment_ids'] = $paymentIds;
+            // Clear Cart And Save Payment ID For The Receipt Page
+            unset(
+                $_SESSION['pending_booking'],
+                $_SESSION['checkout_item_ids']
+            );
+
+            // Keep One Payment ID For The Receipt Page
+            $_SESSION['last_payment_id'] = $paymentId;
+            $_SESSION['last_payment_ids'] = [$paymentId];
 
             $redirect = 'index.php?page=receipt';
 
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
 
+            // Rollback Transaction If Any Error Occurs
             $conn->rollback();
+
             $errorMessage = 'Payment failed. Please try again.';
+
+            // For Development Only: Check The Actual Error In XAMPP
+            error_log('Checkout Error: ' . $e->getMessage());
         }
     }
 }
@@ -177,7 +440,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- REDIRECT TO RECEIPT PAGE -->
     <script>
-        window.location.href = "<?php echo $redirect; ?>";
+        window.location.href = "<?php echo htmlspecialchars($redirect); ?>";
     </script>
 
 <?php else: ?>
@@ -200,9 +463,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <!-- EMPTY CART -->
         <div class="card p-5 text-center" style="max-width: 100%; margin: 0;">
             <h5 class="fw-bold">Nothing to pay for</h5>
-            <p class="text-muted">Please add a housekeeping service to your cart first.</p>
+            <p class="text-muted">
+                Please select a housekeeping service before proceeding with payment.
+            </p>
             <div>
-                <a href="index.php?page=services" class="btn btn-primary px-4">Browse Services</a>
+                <a href="index.php?page=services" class="btn btn-primary px-4">
+                    Browse Services
+                </a>
             </div>
         </div>
 
@@ -219,7 +486,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="col-md-6">
 
                     <?php if (count($orderItems) > 1): ?>
-                        <h5 class="fw-bold">Service <?php echo $i + 1; ?></h5>
+                        <h5 class="fw-bold">
+                            Service <?php echo $i + 1; ?>
+                        </h5>
                     <?php endif; ?>
 
                     <!-- ADDRESS -->
@@ -231,28 +500,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <!-- SERVICE DATE -->
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Services date</label>
-                        <input type="text" class="form-control" readonly
-                               value="<?php echo date('j-M-Y | l', strtotime($item['service_date'])); ?>">
+                        <input
+                            type="text"
+                            class="form-control"
+                            readonly
+                            value="<?php echo !empty($item['service_date'])
+                                ? date('j-M-Y | l', strtotime($item['service_date']))
+                                : '-'; ?>"
+                        >
                     </div>
 
                     <!-- SERVICE TIME -->
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Services time</label>
-                        <input type="text" class="form-control" readonly
-                               value="<?php echo htmlspecialchars(str_replace('-', ' - ', $item['service_time'])); ?>">
+                        <input
+                            type="text"
+                            class="form-control"
+                            readonly
+                            value="<?php
+                                echo htmlspecialchars(
+                                    $timeSlots[$item['service_time']]
+                                    ?? $item['service_time']
+                                );
+                            ?>"
+                        >
                     </div>
 
                     <!-- SERVICE TYPE -->
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Services type</label>
-                        <input type="text" class="form-control" readonly
-                               value="<?php echo htmlspecialchars($item['service_name']); ?>">
+                        <input
+                            type="text"
+                            class="form-control"
+                            readonly
+                            value="<?php echo htmlspecialchars($item['service_name']); ?>"
+                        >
                     </div>
-
-                </div>
-
-                <!-- RIGHT COLUMN -->
-                <div class="col-md-6">
 
                     <!-- ADDITIONAL NOTES -->
                     <div class="mb-3">
@@ -299,15 +582,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div class="d-flex justify-content-between">
                             <span>
                                 Cleaning Fee
-                                (<?php echo htmlspecialchars($item['service_name']); ?>
-                                x <?php echo $item['qty']; ?>)
+                                (<?php echo htmlspecialchars($item['service_name']); ?>)
                             </span>
-                            <span>RM <?php echo number_format($item['price'] * $item['qty'], 2); ?></span>
-                        </div>
 
-                        <div class="d-flex justify-content-between small">
-                            <span>Number of Worker</span>
-                            <span><?php echo $item['workers'] !== null ? (int) $item['workers'] : '-'; ?></span>
+                            <span>
+                                RM <?php echo number_format($item['price'], 2); ?>
+                            </span>
                         </div>
 
                     <?php endforeach; ?>
@@ -315,7 +595,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <hr>
 
                     <div class="d-flex justify-content-between fw-bold fs-5">
-                        <span>Total</span>
+                        <span>Total Payment</span>
                         <span>RM <?php echo number_format($total, 2); ?></span>
                     </div>
 
@@ -324,7 +604,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <!-- FORM BUTTONS -->
                 <div class="d-flex justify-content-end gap-2">
 
-                    <a href="index.php?page=cart" class="btn btn-outline-secondary px-4">
+                    <a
+                        href="index.php?page=cart"
+                        class="btn btn-outline-secondary px-4"
+                    >
                         Cancel
                     </a>
 

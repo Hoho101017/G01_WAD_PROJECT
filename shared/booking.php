@@ -1,10 +1,10 @@
-
 <?php
 
 //UI-04
 
-// Database Connection
+// Database connection
 require_once __DIR__ . '/../includes/db_connect.php';
+
 // Retrieve logged-in member information
 $member = null;
 
@@ -34,17 +34,20 @@ if (
 
     $stmt->close();
 }
-// Get selected service ID from the previous page
+
+// Get selected service ID from the previous page (services.php)
 $selectedServiceId = isset($_GET['service_id'])
     ? (int) $_GET['service_id']
     : (int) ($_POST['service_id'] ?? 0);
 
-// Service Type Information
+
+// Service type information (3 types of cleaning service)
 $serviceTypes = [
     'R' => 'Regular Cleaning',
     'D' => 'Deep Cleaning',
     'M' => 'Move-in/Move-out Cleaning',
 ];
+
 
 // Retrieve available housekeeping services
 $sql = "
@@ -55,35 +58,37 @@ $sql = "
 
 $result = $conn->query($sql);
 
+// Store services row in an array for easy access
 $services = [];
 
 if ($result) {
     while ($row = $result->fetch_assoc()) {
+        // Store each service row in the $services array with SERVICE_ID as the index
         $services[$row['SERVICE_ID']] = $row;
     }
 }
 
 
-// Available Timeslots
+// Available timeslots
 $timeSlots = [
     '0800-1200' => '08:00 AM - 12:00 PM',
     '1300-1700' => '01:00 PM - 05:00 PM'
 ];
 
-// Selected Service
+// Selected service
 $selectedService = $services[$selectedServiceId] ?? null;
 
-// Form Messages
+// Form messages
 $errorMessage = '';
 $successMessage = '';
 
-// Admin WhatsApp Number
+// Admin WhatsApp number
 $adminWhatsApp = '60105553136';
 
-// Process Booking Form
+// Process booking form
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Retrieve Form Data
+    // Retrieve form data
     $customerName = trim($_POST['customer_name'] ?? '');
     $customerPhone = trim($_POST['customer_phone'] ?? '');
     $customerEmail = trim($_POST['customer_email'] ?? '');
@@ -93,12 +98,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $additionalNotes = trim($_POST['additional_notes'] ?? '');
     $action = $_POST['action'] ?? '';
 
-    // Validate Selected Service
+    // Validate selected service
     if (!$selectedService) {
         $errorMessage = 'Please select a valid housekeeping service.';
     }
 
-    // Validate Required Fields
+    // Validate required fields
+    // Check if any required field is empty
     elseif (
         $customerName === '' ||
         $customerPhone === '' ||
@@ -110,29 +116,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errorMessage = 'Please complete all required fields.';
     }
 
-    // Validate Email
+    // Validate email
     elseif (!filter_var($customerEmail, FILTER_VALIDATE_EMAIL)) {
         $errorMessage = 'Please enter a valid email address.';
     }
 
-    // Validate Date
+    // Validate date
     elseif ($serviceDate < date('Y-m-d')) {
         $errorMessage = 'Please select a valid service date.';
     }
 
-    // Validate Timeslot
+    // Validate timeslot
     elseif (!array_key_exists($serviceTime, $timeSlots)) {
         $errorMessage = 'Please select a valid timeslot.';
     }
 
-    // Validate Form Action
+    // Validate form action
     elseif (!in_array($action, ['add_to_cart', 'checkout_now'])) {
         $errorMessage = 'Invalid booking request.';
     }
 
+    // After passing all validation
     else {
-
-        // Prepare Temporary Booking Information
+        // Prepare temporary booking information
         $bookingData = [
             'service_id' => $selectedService['SERVICE_ID'],
             'service_name' => $serviceTypes[$selectedService['SERVICE_TYPE']]
@@ -148,15 +154,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'additional_notes' => $additionalNotes
         ];
 
-        // Add Booking to Cart
+        // ACTION 1: Add booking to cart
         if ($action === 'add_to_cart') {
 
-            $_SESSION['booking_cart'][] = $bookingData;
+            // Check whether the customer is logged in as a member
+            // Only members can add to cart and save in database, guest users will save in session
+            if (
+                 isset($_SESSION['user_id']) &&
+                ($_SESSION['role'] ?? '') == 'member'
+            ) {
+                // Retrieve customer and service IDs
+                $customerId = (int) $_SESSION['user_id'];
+                $serviceId = (int) $selectedService['SERVICE_ID'];
 
-            $successMessage = 'Your booking has been successfully added to the cart!';
+                // Insert selected service into member_cart table (database)
+                $stmt = $conn->prepare("
+                    INSERT INTO member_cart (
+                        CUSTOMER_ID,
+                        SERVICE_ID,
+                        TEMP_SERVICE_DATE,
+			            TEMP_SERVICE_TIME,
+                        TEMP_SERVICE_ADDRESS,
+                        TEMP_ADDITIONAL_NOTES
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?)
+                ");
+
+                 // Check if the SQL statement was prepared successfully (prevents SQL injection)
+                if ($stmt) {
+
+                    // Bind booking values to the query placeholders (i = integer, s = string)
+                    $stmt->bind_param(
+                        "iissss", // Bind parameters: integer, integer, string, string, string, string
+                        $customerId,
+                        $serviceId,
+                        $serviceDate,
+			            $serviceTime,
+                        $serviceAddress,
+                        $additionalNotes
+                    );
+
+                    if ($stmt->execute()) {
+                        $successMessage = 'Your booking has been successfully added to the cart!';
+                    } else {
+                        $errorMessage = 'Unable to add your booking to the cart. Please try again.';
+                    }
+
+                    $stmt->close();
+
+                } else {
+                    $errorMessage = 'Database error. Please try again later.';
+                }
+            }
+
+            // If the user is not logged in as a member, save the booking in session
+            else{
+
+                 $_SESSION['booking_cart'][] = $bookingData;
+                 $successMessage = 'Your booking has been successfully added to the cart!';
+            }
         }
 
-        // Proceed to Payment
+        // ACTION 2: Proceed to payment
         elseif ($action === 'checkout_now') {
 
             $_SESSION['pending_booking'] = $bookingData;
@@ -166,9 +225,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 isset($_SESSION['user_id']) &&
                 ($_SESSION['role'] ?? '') === 'member'
             ) {
+                //Members can proceed to checkout directly
                 header('Location: index.php?page=checkout');
                 exit();
             } else {
+                // Guest users must log in first before proceeding to checkout
                 header('Location: index.php?page=login');
                 exit();
             }
@@ -177,8 +238,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Display Selected Service Information
-$selectedServiceName = $selectedService
-    ? ($serviceTypes[$selectedService['SERVICE_TYPE']]
+$selectedServiceName = $selectedService //any service selected? If no service, display empty string(next 3rd line)
+    ? ($serviceTypes[$selectedService['SERVICE_TYPE']] // Look up the service name from $serviceTypes
         ?? ($selectedService['SERVICE_TYPE'] ?: 'Housekeeping Service'))
     : '';
 
@@ -214,70 +275,62 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
         <div class="row g-4">
 
             <!-- LEFT COLUMN -->
-<div class="col-md-6">
+            <div class="col-md-6">
 
-    <!-- CUSTOMER NAME -->
-    <div class="mb-3">
-        <label class="form-label fw-semibold">Full Name *</label>
-        <input type="text"
-               name="customer_name"
-               class="form-control"
-               value="<?php echo htmlspecialchars($_POST['customer_name'] ?? $member['CUSTOMER_NAME'] ?? ''); ?>"
-               placeholder="e.g. John Doe"
-               required>
-    </div>
+                <!-- CUSTOMER NAME -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Full Name *</label>
+                    <input type="text"
+                           name="customer_name"
+                           class="form-control"
+                           value="<?php echo htmlspecialchars($_POST['customer_name'] ?? $member['CUSTOMER_NAME'] ?? ''); ?>"
+                           placeholder="e.g. John Doe"
+                           required>
+                </div>
 
-    <!-- CUSTOMER PHONE -->
-    <div class="mb-3">
-        <label class="form-label fw-semibold">Phone Number *</label>
-        <input type="tel"
-               name="customer_phone"
-               class="form-control"
-               value="<?php echo htmlspecialchars($_POST['customer_phone'] ?? $member['CUSTOMER_PHONE'] ?? ''); ?>"
-               placeholder="e.g. 0123456789"
-               required>
-    </div>
+                <!-- CUSTOMER PHONE -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Phone Number *</label>
+                    <input type="tel"
+                           name="customer_phone"
+                           class="form-control"
+                           value="<?php echo htmlspecialchars($_POST['customer_phone'] ?? $member['CUSTOMER_PHONE'] ?? ''); ?>"
+                           placeholder="e.g. 0123456789"
+                           required>
+                </div>
 
-    <!-- CUSTOMER EMAIL -->
-    <div class="mb-3">
-        <label class="form-label fw-semibold">Email *</label>
-        <input type="email"
-               name="customer_email"
-               class="form-control"
-               placeholder="e.g. john@example.com"
-               value="<?php echo htmlspecialchars($_POST['customer_email'] ?? $member['CUSTOMER_EMAIL'] ?? ''); ?>"
-               required>
-    </div>
+                <!-- CUSTOMER EMAIL -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Email *</label>
+                    <input type="email"
+                           name="customer_email"
+                           class="form-control"
+                           placeholder="e.g. john@example.com"
+                           value="<?php echo htmlspecialchars($_POST['customer_email'] ?? $member['CUSTOMER_EMAIL'] ?? ''); ?>"
+                           required>
+                </div>
 
-    <!-- SERVICE ADDRESS -->
-    <div class="mb-3">
-        <label class="form-label fw-semibold">Address *</label>
-        <textarea name="service_address"
-                  class="form-control"
-                  rows="3"
-                  placeholder="e.g. No. 123, Jalan ABC, 12345, Kuching, Sarawak"
-                  required><?php echo htmlspecialchars($_POST['service_address'] ?? $member['CUSTOMER_ADDRESS'] ?? ''); ?></textarea>
-    </div>
+                <!-- SERVICE ADDRESS -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Address *</label>
+                    <textarea name="service_address"
+                              class="form-control"
+                              rows="3"
+                              placeholder="e.g. No. 123, Jalan ABC, 12345, Kuching, Sarawak"
+                              required><?php echo htmlspecialchars($_POST['service_address'] ?? $member['CUSTOMER_ADDRESS'] ?? ''); ?></textarea>
+                </div>
 
-    <!-- SERVICE TYPE -->
-    <div class="mb-3">
-        <label class="form-label fw-semibold">Service Type *</label>
-        <select name="service_id" class="form-select" required>
-            <option value="">Select Service Type</option>
+                <!-- SERVICE TYPE -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Service Type *</label>
+                    <input type="text"
+                           class="form-control"
+                           value="<?php echo htmlspecialchars($selectedServiceName); ?>"
+                           readonly>
 
-            <?php foreach ($services as $service): ?>
-                <?php
-                $serviceName = $serviceTypes[$service['SERVICE_TYPE']]
-                    ?? 'Housekeeping Service';
-                ?>
-
-                <option value="<?php echo htmlspecialchars((string) $service['SERVICE_ID']); ?>"
-                    <?php echo (string) $selectedServiceId === (string) $service['SERVICE_ID'] ? 'selected' : ''; ?>>
-                    <?php echo htmlspecialchars($serviceName); ?>
-                </option>
-                        <?php endforeach; ?>
-
-                    </select>
+                    <input type="hidden"
+                           name="service_id"
+                           value="<?php echo htmlspecialchars((string) $selectedServiceId); ?>">
                 </div>
 
             </div>
@@ -332,28 +385,24 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
                 <!-- SELECTED SERVICE SUMMARY -->
                 <?php if ($selectedService): ?>
 
-                    <div class="card p-3 mt-4">
+                    <div class="w-100 mt-3">
+                        <div class="card p-3 w-100">
 
-                        <h6 class="fw-bold">Selected Service</h6>
+                            <h6 class="fw-bold mb-2">Selected Service</h6>
 
-                        <p class="mb-1">
-                            <?php echo htmlspecialchars($selectedServiceName); ?>
-                        </p>
+                            <div class="d-flex justify-content-between align-items-center">
 
-                        <h5 class="text-primary fw-bold mb-0">
+                                <span class="text-muted">
+                                    <?php echo htmlspecialchars($selectedServiceName); ?>
+                                </span>
 
-                            <?php if ($selectedService['SERVICE_PRICE'] !== null): ?>
+                                <h5 class="text-primary fw-bold mb-0">
+                                    RM <?php echo number_format((float) $selectedService['SERVICE_PRICE'], 2); ?>
+                                </h5>
 
-                                RM <?php echo number_format((float) $selectedService['SERVICE_PRICE'], 2); ?>
+                            </div>
 
-                            <?php else: ?>
-
-                                Custom Price
-
-                            <?php endif; ?>
-
-                        </h5>
-
+                        </div>
                     </div>
 
                 <?php endif; ?>
@@ -404,9 +453,8 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
 
 </div>
 
-</div>
-
 <!-- ADD TO CART SUCCESS POPUP -->
+<!-- Bootstrap 5 confirmation modal popup -->
 <?php if ($successMessage !== ''): ?>
 
     <div class="modal fade" id="addToCartModal" tabindex="-1"
@@ -433,11 +481,13 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
 
                     <div class="d-flex justify-content-center gap-2">
 
+                        <!-- Direct to service page-->
                         <a href="index.php?page=services"
-   				class="btn btn-outline-secondary">
-    				Back
-			</a>
+                           class="btn btn-outline-secondary">
+                            Back
+                        </a>
 
+                        <!-- Direct to cart page-->
                         <a href="index.php?page=cart"
                            class="btn btn-primary">
                             View Cart
@@ -452,7 +502,9 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
         </div>
 
     </div>
-
+    
+    <!-- Javascript-->
+    <!-- Automatically open the Add to Cart success modal once the HTML DOM finishes loading -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const addToCartModal = new bootstrap.Modal(

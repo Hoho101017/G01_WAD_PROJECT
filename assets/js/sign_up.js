@@ -71,21 +71,31 @@ document.addEventListener("DOMContentLoaded", function () {
    
     function validateFullName() {
 
+    const namePattern = /^[A-Za-z ]+$/;
     const value = fullNameInput.value.trim();
 
+    fullNameInput.setCustomValidity("");
+
     if (value === "") {
-        fullNameInput.setCustomValidity(
-            "Please enter your full name."
-        );
-        showError(fullNameInput, "Please enter your full name.");
+
+        const message = "Please enter your full name.";
+        fullNameInput.setCustomValidity(message);
+        showError(fullNameInput, message);
+
+    } else if (!namePattern.test(value)) {
+
+        const message = "Full name can only contain uppercase and lowercase letters.";
+        fullNameInput.setCustomValidity(message);
+        showError(fullNameInput, message);
 
     } else if (value.length > 100) {
-        fullNameInput.setCustomValidity(
-            "Full name must not exceed 100 characters."
-        );
-        showError(fullNameInput, "Full name must not exceed 100 characters.");
+
+        const message = "Full name must not exceed 100 characters.";
+        fullNameInput.setCustomValidity(message);
+        showError(fullNameInput, message);
 
     } else {
+
         fullNameInput.setCustomValidity("");
         clearError(fullNameInput);
     }
@@ -191,7 +201,7 @@ function validatePassword() {
 
     } else if (!passwordPattern.test(password)) {
 
-        const message = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character.";
+        const message = "Password must contain 6–8 characters, at least one uppercase letter, one number and one special character, no space.";
 
         passwordInput.setCustomValidity(message);
         showError(passwordInput, message);
@@ -449,7 +459,7 @@ const result = JSON.parse(responseText);
             formData.append("csrf_token", csrfInput.value);
 
             const response = await fetch(
-                "/G01_WAD_PROJECT/shared/verify_otp.php",
+                "/G01_WAD_PROJECT/sign_up_otp/verify_otp.php",
                 {
                     method: "POST",
                     body: formData

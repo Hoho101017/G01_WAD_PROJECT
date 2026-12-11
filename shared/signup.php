@@ -73,6 +73,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Initialize validation errors
 $errors = [];
 
+//======================SERVER-SIDE VALIDATION CHECK=======================//
+
 // Check required fields
 if (
     $fullName === '' ||
@@ -89,6 +91,11 @@ if (
 // Validate Full Name
 if (strlen($fullName) > 100) {
     $errors[] = "Full name must not exceed 100 characters.";
+}
+
+// Validate Full Name
+if (!preg_match('/^[A-Za-z ]+$/', $fullName)) {
+    $errors[] = "Full name can only contain uppercase and lowercase letters.";
 }
 
 // Validate Malaysian Phone Number
@@ -340,9 +347,7 @@ $otpAvailable = (
 
             <?php if ($errorMessage !== ''): ?>
 
-                <div class="alert alert-danger">
-                    <?php echo htmlspecialchars($errorMessage); ?>
-                </div>
+                
 
             <?php endif; ?>
 

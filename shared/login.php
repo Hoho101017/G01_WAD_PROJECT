@@ -175,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           method="POST"
           id="loginForm">
 
-        <div class="card" main class="login-main">
+        <div class="card loginCard" main class="login-main">
 
             <h3 class="loginTitle">Log In</h3>
             <p align="center" style="color: #666;">
@@ -191,10 +191,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php echo htmlspecialchars($passwordResetSuccess); ?>
                 </div>
             <?php endif; ?>
-            <label>Email*</label>
+            <label>Email *</label>
             <input type="email" name="email" id="email"  placeholder="example@gmail.com" required>
 
-            <label>Password*</label>
+            <label>Password *</label>
             <input type="password" name="password" id="password" placeholder="Enter your password" required>
             <p>
                 <a href="/G01_WAD_PROJECT/index.php?page=password_reset">Forgot password?</a>
@@ -207,7 +207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="submit" value="Log in">
 
             <p align="center">
-                No account?
+                <br>No account?
                 <a href="/G01_WAD_PROJECT/index.php?page=signup">Sign Up</a>
             </p>
 

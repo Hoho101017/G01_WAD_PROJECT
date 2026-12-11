@@ -28,7 +28,7 @@
         border: 1px solid #333;
         border-radius:6px;
         color:#111;
-        background-color:white;
+        background-color: lightgreen;
         text-decoration: none;
         margin-right:10px;
         text-align:center;
@@ -189,7 +189,7 @@
     <!-- ABOUT US -->
     <section class="home-section" id="about-us">
 
-        <h2>About Us</h2>
+        <br><h2>About Us</h2>
 
         <div class="home-about-grid">
 
@@ -236,7 +236,7 @@
     <!-- CUSTOMER FEEDBACK -->
     <section class="home-section">
 
-        <h2>Customer Feedback</h2>
+        <br><h2>Customer Feedback</h2>
 
         <div class="home-feedback-grid">
 

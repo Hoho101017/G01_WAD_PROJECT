@@ -1,0 +1,61 @@
+<?php
+// Payment Receipt: one receipt from Order History, or all receipts from the last checkout
+require_once __DIR__ . '/../includes/db_connect.php';
+require_once __DIR__ . '/../includes/order_functions.php';
+
+$ids = isset($_GET['payment_id'])
+    ? [(int) $_GET['payment_id']]
+    : ($_SESSION['last_payment_ids'] ?? []);
+
+// get_orders() filters by member, so nobody can open another member's receipt
+$orders = $ids ? get_orders($conn, (string) $_SESSION['user_id'], $ids) : [];
+$total  = array_sum(array_column($orders, 'SERVICE_PRICE'));
+?>
+<style>
+    .receipt-box { border: 1px solid #222; border-radius: 8px; background: #fff; padding: 24px; margin-bottom: 16px; }
+    .receipt-box dt { font-weight: 400; color: #555; }
+    @media print { nav, footer, .no-print { display: none !important; } }
+</style>
+
+<div class="container py-4" style="max-width: 720px;">
+    <h1 class="fw-bold mb-4">Payment Receipt</h1>
+
+    <?php if (!$orders): ?>
+        <div class="receipt-box">No receipt found.</div>
+    <?php endif; ?>
+
+    <?php foreach ($orders as $o): $v = order_view($o); ?>
+        <div class="receipt-box">
+            <h5 class="fw-bold"><?= h($o['COMPANY_NAME'] ?? 'Madam Housekeeping Company') ?></h5>
+            <hr>
+            <dl class="row mb-0">
+                <?php foreach ([
+                    'Receipt No.'       => $o['RECEIPT_ID'] ?? '-',
+                    'Order ID'          => $v['id'],
+                    'Paid On'           => date('j F Y, h:i A', strtotime($o['PAYMENT_DATETIME'])),
+                    'Service'           => $v['type'],
+                    'Service Date'      => $v['date'],
+                    'Service Time'      => $v['time'],
+                    'Address'           => $o['SERVICE_ADDRESS'],
+                    'Number of Workers' => $v['workers'],
+                    'Payment Method'    => $o['PAYMENT_METHOD'],
+                    'Amount'            => $v['amount'],
+                ] as $label => $value): ?>
+                    <dt class="col-sm-4"><?= h($label) ?></dt>
+                    <dd class="col-sm-8"><?= h($value) ?></dd>
+                <?php endforeach; ?>
+            </dl>
+        </div>
+    <?php endforeach; ?>
+
+    <?php if (count($orders) > 1): ?>
+        <p class="fw-bold fs-5 text-end">Total Paid: RM<?= number_format($total, 2) ?></p>
+    <?php endif; ?>
+
+    <div class="no-print d-flex justify-content-end gap-2">
+        <a href="index.php?page=order_history" class="btn btn-outline-dark">Order History</a>
+        <?php if ($orders): ?>
+            <button type="button" class="btn btn-primary" onclick="window.print()">Print</button>
+        <?php endif; ?>
+    </div>
+</div>
