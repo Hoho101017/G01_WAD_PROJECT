@@ -368,7 +368,7 @@ if ($userRole === 'admin') {
 
     <!--Javascript for cart page-->
     <?php if ($page === 'cart'): ?>
-        <script src="assets/js/cart_total_price.js"></script>
+        <script src="assets/js/cart_function.js"></script>
     <?php endif; ?>
 
     <!--Javascript for services page-->

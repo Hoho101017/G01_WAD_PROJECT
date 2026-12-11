@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 10, 2026 at 06:04 PM
+-- Generation Time: Dec 11, 2026 at 02:42 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.0.30
 
@@ -77,7 +77,9 @@ CREATE TABLE `booking` (
 
 INSERT INTO `booking` (`BOOKING_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `PAYMENT_ID`, `BOOKING_STATUS`, `BOOKING_DATE`, `SERVICE_DATE`, `SERVICE_TIME`, `SERVICE_ADDRESS`, `ADDITIONAL_NOTES`) VALUES
 (1, '1', 1002, 1, 'confirmed', '2026-12-10', '2026-12-22', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', ''),
-(2, '1', 1003, 1, 'confirmed', '2026-12-10', '2026-12-14', '1300-1700', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'Service until 4PM');
+(2, '1', 1003, 1, 'confirmed', '2026-12-10', '2026-12-14', '1300-1700', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'Service until 4PM'),
+(3, '1', 1003, 2, 'confirmed', '2026-12-11', '2026-12-25', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', ''),
+(4, '1', 1001, 3, 'confirmed', '2026-12-11', '2026-12-16', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'Please ring the doorbell upon arrival');
 
 -- --------------------------------------------------------
 
@@ -140,7 +142,9 @@ CREATE TABLE `member_cart` (
 --
 
 INSERT INTO `member_cart` (`ITEM_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `TEMP_SERVICE_DATE`, `TEMP_SERVICE_TIME`, `TEMP_SERVICE_ADDRESS`, `TEMP_ADDITIONAL_NOTES`) VALUES
-(1, '1', 1001, '2026-12-12', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'No cleaning tools provided.');
+(16, '1', 1002, '2026-12-24', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'No cleaning tools provided'),
+(17, '1', 1002, '2026-12-31', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'No cleaning tools provided'),
+(18, '1', 1001, '2026-12-15', '1300-1700', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', '');
 
 -- --------------------------------------------------------
 
@@ -154,6 +158,13 @@ CREATE TABLE `member_profile_image` (
   `FILE_TYPE` varchar(100) NOT NULL,
   `CREATED_AT` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `member_profile_image`
+--
+
+INSERT INTO `member_profile_image` (`CUSTOMER_ID`, `FILE_PATH`, `FILE_TYPE`, `CREATED_AT`) VALUES
+('1', 'uploads/profile/b53dbb7ed913ac920c2053d2.jpg', 'image/jpeg', '2026-12-11 12:57:38');
 
 -- --------------------------------------------------------
 
@@ -207,8 +218,10 @@ CREATE TABLE `payment` (
 -- Dumping data for table `payment`
 --
 
-INSERT INTO `payment` (`PAYMENT_ID`, `PAYMENT_METHOD`, `PAYMENT_AMOUNT`, `PAYMENT_DATETIME`) VALUES
-(1, 'Online Banking', 350, '2026-12-10 18:02:27');
+INSERT INTO `payment` (`PAYMENT_ID`, `REFUND_BOOKING_ID`, `PAYMENT_METHOD`, `PAYMENT_AMOUNT`, `PAYMENT_DATETIME`) VALUES
+(1, NULL, 'Online Banking', 350, '2026-12-10 18:02:27'),
+(2, NULL, 'Online Banking', 200, '2026-12-11 14:00:18'),
+(3, NULL, 'Online Banking', 80, '2026-12-11 14:39:19');
 
 -- --------------------------------------------------------
 
@@ -238,7 +251,9 @@ CREATE TABLE `receipt` (
 --
 
 INSERT INTO `receipt` (`RECEIPT_ID`, `PAYMENT_ID`, `COMPANY_NAME`) VALUES
-(1, 1, 'Madam Housekeeping Company');
+(1, 1, 'Madam Housekeeping Company'),
+(2, 2, 'Madam Housekeeping Company'),
+(3, 3, 'Madam Housekeeping Company');
 
 -- --------------------------------------------------------
 
@@ -262,7 +277,7 @@ CREATE TABLE `registered_member` (
 --
 
 INSERT INTO `registered_member` (`CUSTOMER_ID`, `CUSTOMER_NAME`, `CUSTOMER_PHONE`, `CUSTOMER_ADDRESS`, `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD`, `CUSTOMER_GENDER`, `CUSTOMER_DOB`) VALUES
-('1', 'Jee Hui Ying', '012-3456789', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak. ', '104511@siswa.unimas.my', '$2y$10$94UuxU.Yz9ctSQnaK3tMsuEhhy0ENlqDm8hfa7wBoz/ZuoVRfeXty', 'Female', '2005-03-11'),
+('1', 'Jee Hui Ying', '012-3456789', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', '104511@siswa.unimas.my', '$2y$10$94UuxU.Yz9ctSQnaK3tMsuEhhy0ENlqDm8hfa7wBoz/ZuoVRfeXty', 'Female', '2005-03-11'),
 ('2', 'Lim Gek Hong', '012-4567893', '321, Jalan Papaya, Taman Banana, 90450 Kuching, Sarawak. ', '104763@siswa.unimas.my', '$2y$10$SMzX./72uoq8UDJ0EzGzVO3XJ.O/8nZBdw6kIbK.zEDclPK0wyxky', 'Female', NULL),
 ('3', 'Leong Jao Yuan', '017-2024 712', '777, Jalan UNIMAS, Bandar UNIMAS, 52000 UNIMAS', '104742@siswa.unimas.my', '$2y$10$3WYxhF7heyIGwIHOLoMS6.ih/CTiW56/abfykRn6.mSe3NUSwvsGm', 'Female', '2004-07-19');
 
@@ -416,7 +431,7 @@ ALTER TABLE `worker`
 -- AUTO_INCREMENT for table `member_cart`
 --
 ALTER TABLE `member_cart`
-  MODIFY `ITEM_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `ITEM_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 --
 -- Constraints for dumped tables
@@ -438,12 +453,6 @@ ALTER TABLE `booking`
   ADD CONSTRAINT `FK_BOOKING_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
 
 --
--- Constraints for table `payment`
---
-ALTER TABLE `payment`
-  ADD CONSTRAINT `FK_PAYMENT_REFUND_BOOKING` FOREIGN KEY (`REFUND_BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`);
-
---
 -- Constraints for table `deep_cleaning`
 --
 ALTER TABLE `deep_cleaning`
@@ -461,6 +470,12 @@ ALTER TABLE `member_cart`
 --
 ALTER TABLE `move_in_out_cleaning`
   ADD CONSTRAINT `FK_MOVE_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
+
+--
+-- Constraints for table `payment`
+--
+ALTER TABLE `payment`
+  ADD CONSTRAINT `FK_PAYMENT_REFUND_BOOKING` FOREIGN KEY (`REFUND_BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`);
 
 --
 -- Constraints for table `receipt`
