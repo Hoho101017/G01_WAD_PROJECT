@@ -63,6 +63,7 @@ CREATE TABLE `booking` (
   `CUSTOMER_ID` varchar(20) DEFAULT NULL,
   `SERVICE_ID` int(11) DEFAULT NULL,
   `PAYMENT_ID` int(11) NOT NULL,
+  `BOOKING_STATUS` enum('confirmed','cancelled','completed') NOT NULL DEFAULT 'confirmed',
   `BOOKING_DATE` date DEFAULT NULL,
   `SERVICE_DATE` date DEFAULT NULL,
   `SERVICE_TIME` enum('0800-1200','1300-1700') DEFAULT NULL,
@@ -74,9 +75,9 @@ CREATE TABLE `booking` (
 -- Dumping data for table `booking`
 --
 
-INSERT INTO `booking` (`BOOKING_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `PAYMENT_ID`, `BOOKING_DATE`, `SERVICE_DATE`, `SERVICE_TIME`, `SERVICE_ADDRESS`, `ADDITIONAL_NOTES`) VALUES
-(1, '1', 1002, 1, '2026-12-10', '2026-12-22', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', ''),
-(2, '1', 1003, 1, '2026-12-10', '2026-12-14', '1300-1700', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'Service until 4PM');
+INSERT INTO `booking` (`BOOKING_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `PAYMENT_ID`, `BOOKING_STATUS`, `BOOKING_DATE`, `SERVICE_DATE`, `SERVICE_TIME`, `SERVICE_ADDRESS`, `ADDITIONAL_NOTES`) VALUES
+(1, '1', 1002, 1, 'confirmed', '2026-12-10', '2026-12-22', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', ''),
+(2, '1', 1003, 1, 'confirmed', '2026-12-10', '2026-12-14', '1300-1700', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'Service until 4PM');
 
 -- --------------------------------------------------------
 
@@ -196,6 +197,7 @@ CREATE TABLE `password_otp` (
 
 CREATE TABLE `payment` (
   `PAYMENT_ID` int(11) NOT NULL,
+  `REFUND_BOOKING_ID` int(11) DEFAULT NULL,
   `PAYMENT_METHOD` enum('Online Banking','e-Wallet') DEFAULT NULL,
   `PAYMENT_AMOUNT` float DEFAULT NULL,
   `PAYMENT_DATETIME` datetime DEFAULT NULL
@@ -372,7 +374,8 @@ ALTER TABLE `password_otp`
 -- Indexes for table `payment`
 --
 ALTER TABLE `payment`
-  ADD PRIMARY KEY (`PAYMENT_ID`);
+  ADD PRIMARY KEY (`PAYMENT_ID`),
+  ADD KEY `FK_PAYMENT_REFUND_BOOKING` (`REFUND_BOOKING_ID`);
 
 --
 -- Indexes for table `public_user`
@@ -433,6 +436,12 @@ ALTER TABLE `booking`
   ADD CONSTRAINT `FK_BOOKING_CUSTOMER` FOREIGN KEY (`CUSTOMER_ID`) REFERENCES `registered_member` (`CUSTOMER_ID`),
   ADD CONSTRAINT `FK_BOOKING_PAYMENT` FOREIGN KEY (`PAYMENT_ID`) REFERENCES `payment` (`PAYMENT_ID`),
   ADD CONSTRAINT `FK_BOOKING_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
+
+--
+-- Constraints for table `payment`
+--
+ALTER TABLE `payment`
+  ADD CONSTRAINT `FK_PAYMENT_REFUND_BOOKING` FOREIGN KEY (`REFUND_BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`);
 
 --
 -- Constraints for table `deep_cleaning`
