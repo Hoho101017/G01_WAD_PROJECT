@@ -48,19 +48,19 @@ function fetchMemberPage(mysqli $conn, string $search, int $page, int $perPage =
     // Rows for this page
     $stmt = $conn->prepare("
         SELECT 
-        registered_member.CUSTOMER_ID,
-        registered_member.CUSTOMER_NAME,
-        registered_member.CUSTOMER_PHONE,
-        registered_member.CUSTOMER_ADDRESS,
-        registered_member.CUSTOMER_EMAIL,
-        registered_member.CUSTOMER_GENDER,
-        registered_member.CUSTOMER_DOB,
-        mpi.FILE_PATH AS PROFILE_PHOTO
-        FROM registered_member
-        LEFT JOIN member_profile_image AS mpi
-            ON mpi.CUSTOMER_ID = registered_member.CUSTOMER_ID
+        rm.CUSTOMER_ID, 
+        rm.CUSTOMER_NAME, 
+        rm.CUSTOMER_PHONE, 
+        rm.CUSTOMER_ADDRESS,
+        rm.CUSTOMER_EMAIL, 
+        rm.CUSTOMER_GENDER, 
+        rm.CUSTOMER_DOB,
+        mpi.FILE_PATH
+        FROM registered_member AS rm 
+        LEFT JOIN member_profile_images AS mpi
+        ON mpi.CUSTOMER_ID = rm.CUSTOMER_ID
         $where
-        ORDER BY registered_member.CUSTOMER_ID ASC
+        ORDER BY rm.CUSTOMER_ID ASC
         LIMIT ? OFFSET ?
     ");
     $stmt->bind_param($types . 'ii', ...array_merge($params, [$perPage, $offset]));
@@ -210,6 +210,15 @@ $lastNumber  = min($pages, $page + 2);
         background-color: var(--background-color);
     }
 
+    .mem-table .mem-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid var(--secondary-color);
+        background-color: var(--light-blue);
+    }
+
     .mem-table .mem-left {
         text-align: left;
         word-break: break-word;
@@ -289,15 +298,13 @@ $lastNumber  = min($pages, $page + 2);
                         <tr>
                             <td><?= e($m['CUSTOMER_ID']) ?></td>
                             <td>
-                                <?php if ($hasProfilePhoto): ?>
-                                    <img
-                                        class="member-profile-picture"
-                                        src="<?= e($profilePhoto) ?>"
-                                        alt="Profile picture of <?= e($m['CUSTOMER_NAME'] ?? 'member') ?>"
-                                        loading="lazy">
-                                <?php else: ?>
-                                    <span class="text-muted">No photo</span>
-                                <?php endif; ?>
+                                <img
+                                    src="<?= e(!empty($m['FILE_PATH']) ? $m['FILE_PATH'] : DEFAULT_AVATAR) ?>"
+                                    class="mem-avatar"
+                                    alt="Profile picture of <?= e($m['CUSTOMER_NAME']) ?>"
+                                    loading="lazy"
+                                    onerror="this.onerror=null;this.src='<?= e(DEFAULT_AVATAR) ?>';"
+                                >
                             </td>
                             <td class="mem-left"><?= orDash($m['CUSTOMER_NAME']) ?></td>
                             <td><?= orDash($m['CUSTOMER_PHONE']) ?></td>
