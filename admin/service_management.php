@@ -18,7 +18,7 @@ if (empty($_SESSION['service_management_csrf'])) {
 }
 
 $serviceTypeTableName = static function ($serviceType) {
-    $normalizedType = strtolower($serviceType);
+    $normalizedType = strtolower((string)$serviceType);
     $slug = trim(preg_replace('/[^a-z0-9]+/', '_', $normalizedType), '_');
 
     return 'custom_service_' . substr($slug, 0, 30) . '_'
@@ -195,8 +195,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
 
                     while ($columnCheck->fetch()) {
                         $existingColumns[] = [
-                            'name' => $existingColumnName,
-                            'data_type' => strtolower($existingDataType),
+                            'name' => (string)$existingColumnName,
+                            'data_type' => strtolower((string)$existingDataType),
                             'character_length' => $existingCharacterLength,
                             'precision' => $existingPrecision,
                             'scale' => $existingScale
@@ -553,15 +553,21 @@ while ($row = $result->fetch_assoc()) {
     switch ($row['SERVICE_TYPE']) {
         case 'R':
             $row['DETAIL_LABEL'] = 'Special Request';
-            $row['DETAIL_VALUE'] = $row['SPECIAL_REQUEST'];
+            $row['DETAIL_VALUE'] = $row['SPECIAL_REQUEST'] === null
+                ? ''
+                : (string)$row['SPECIAL_REQUEST'];
             break;
         case 'D':
             $row['DETAIL_LABEL'] = 'Intensity Level';
-            $row['DETAIL_VALUE'] = $row['INTENSITY_LEVEL'];
+            $row['DETAIL_VALUE'] = $row['INTENSITY_LEVEL'] === null
+                ? ''
+                : (string)$row['INTENSITY_LEVEL'];
             break;
         case 'M':
             $row['DETAIL_LABEL'] = 'Number of Workers';
-            $row['DETAIL_VALUE'] = $row['WORKER_NUMBER'];
+            $row['DETAIL_VALUE'] = $row['WORKER_NUMBER'] === null
+                ? ''
+                : (string)$row['WORKER_NUMBER'];
             break;
         default:
             $row['DETAIL_LABEL'] = '';
@@ -583,9 +589,13 @@ while ($row = $result->fetch_assoc()) {
 
             if (
                 $customColumnLookup->fetch()
-                && preg_match('/^[A-Za-z][A-Za-z0-9_]{0,62}$/', $customColumnName)
+                && preg_match(
+                    '/^[A-Za-z][A-Za-z0-9_]{0,62}$/',
+                    (string)$customColumnName
+                )
             ) {
                 $customColumnLookup->close();
+                $customColumnName = (string)$customColumnName;
 
                 $customDetailStatement = $conn->prepare(
                     "SELECT `{$customColumnName}`
@@ -601,7 +611,9 @@ while ($row = $result->fetch_assoc()) {
                     $row['DETAIL_LABEL'] = ucwords(
                         str_replace('_', ' ', $customColumnName)
                     );
-                    $row['DETAIL_VALUE'] = $customDetailValue;
+                    $row['DETAIL_VALUE'] = $customDetailValue === null
+                        ? ''
+                        : (string)$customDetailValue;
                 }
 
                 $customDetailStatement->close();
@@ -747,7 +759,7 @@ $escapeHtml = static function ($value) {
                         <strong>Description:</strong><br>
                         <?php echo nl2br($escapeHtml($service['SERVICE_DESCRIPTION'])); ?>
                     </p>
-                    <?php if ($service['DETAIL_LABEL'] !== '' && $service['DETAIL_VALUE'] !== null): ?>
+                    <?php if ($service['DETAIL_LABEL'] !== '' && $service['DETAIL_VALUE'] !== ''): ?>
                         <p>
                             <strong><?php echo $escapeHtml($service['DETAIL_LABEL']); ?>:</strong><br>
                             <?php echo nl2br($escapeHtml($service['DETAIL_VALUE'])); ?>
