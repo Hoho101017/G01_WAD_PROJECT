@@ -11,8 +11,7 @@ $role = $_SESSION['role'] ?? '';
 if ($loggedIn && $role === 'admin'):
 ?>
 
-<nav class="navbar navbar-expand-lg navbar-dark"
-     style="background-color: #0284C7;">
+<nav class="navbar navbar-expand-lg navbar-dark main-navbar">
 
     <div class="container-fluid">
 
@@ -41,98 +40,72 @@ if ($loggedIn && $role === 'admin'):
         <!--Navigation Links-->
         <div class="collapse navbar-collapse" id="adminNavbar">
 
-            <ul class="navbar-nav ms-auto">
+            <div class="navbar-nav ms-auto">
 
                 <!-- Dashboard -->
-                <li class="nav-item">
+                <a class="nav-link"
+                   href="index.php?page=dashboard">
 
-                    <a class="nav-link"
-                       href="index.php?page=dashboard">
+                    Dashboard
 
-                        Dashboard
-
-                    </a>
-
-                </li>
+                </a>
 
 
                 <!--Member Management-->
-                <li class="nav-item">
+                <a class="nav-link"
+                   href="index.php?page=members">
 
-                    <a class="nav-link"
-                       href="index.php?page=members">
+                    Members
 
-                        Members
+                </a>
 
-                    </a>
-
-                </li>
 
                 <!--Booking Management-->
-                <li class="nav-item">
+                <a class="nav-link"
+                   href="index.php?page=booking_management">
 
-                    <a class="nav-link"
-                       href="index.php?page=booking_management">
+                    Bookings
 
-                        Bookings
+                </a>
 
-                    </a>
-
-                </li>
 
                 <!--Service Management-->
-                <li class="nav-item">
+                <a class="nav-link"
+                   href="index.php?page=service_management">
 
-                    <a class="nav-link"
-                       href="index.php?page=service_management">
+                    Services
 
-                        Services
-
-                    </a>
-
-                </li>
+                </a>
 
 
                 <!-- Transaction Management -->
-                <li class="nav-item">
+                <a class="nav-link"
+                   href="index.php?page=transactions">
 
-                    <a class="nav-link"
-                       href="index.php?page=transactions">
+                    Transactions
 
-                        Transactions
-
-                    </a>
-
-                </li>
+                </a>
 
 
                 <!-- Reports -->
-                <li class="nav-item">
+                <a class="nav-link"
+                   href="index.php?page=reports">
 
-                    <a class="nav-link"
-                       href="index.php?page=reports">
+                    Reports
 
-                        Reports
-
-                    </a>
-
-                </li>
+                </a>
 
 
                 <!-- Logout -->
-                <li class="nav-item">
+                <a class="nav-link"
+                   href="shared/logout.php"
+                   onclick="return confirm('Are you sure you want to log out?');">
 
-                    <a class="nav-link"
-                       href="shared/logout.php"
-                       onclick="return confirm('Are you sure you want to log out?');">
+                    Logout
 
-                        Logout
+                </a>
 
-                    </a>
-
-                </li>
-
-            </ul>
+            </div>
 
         </div>
 

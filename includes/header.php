@@ -7,7 +7,7 @@ $role = $_SESSION['role'] ?? 'public';
 ?>
 
 <nav class="navbar navbar-expand-lg navbar-dark main-navbar">
-    <div class="container">
+    <div class="container-fluid">
 
         <a class="navbar-brand fw-bold" href="index.php?page=home">
             Madam Housekeeping Company
