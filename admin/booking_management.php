@@ -673,6 +673,59 @@ $timeSlots = [
 
 ?>
 
+<style>
+    /* Same look as members.php. Colours come from style.css variables. */
+    .admin-table {
+        width: 100%;
+        margin-bottom: 0;
+        border-collapse: collapse;
+        background-color: var(--white);
+        color: var(--text-color);
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .admin-table thead {
+        --bs-table-bg: var(--light-blue);
+    }
+
+    .admin-table tbody {
+        --bs-table-bg: var(--white);
+    }
+
+    .admin-table th,
+    .admin-table td {
+        border: 1px solid #BAE6FD;
+        vertical-align: middle;
+    }
+
+    .admin-table thead th {
+        background-color: var(--light-blue);
+        color: var(--dark-blue);
+        font-weight: 700;
+        padding: 14px 10px;
+    }
+
+    .admin-table tbody td {
+        height: 80px;
+        padding: 10px 12px;
+        background-color: var(--white);
+    }
+
+    .admin-table tbody tr:hover td {
+        background-color: var(--background-color);
+    }
+
+    .admin-table .admin-left {
+        text-align: left;
+        word-break: break-word;
+    }
+
+    .admin-table .admin-wide {
+        max-width: 260px;
+    }
+</style>
+
 <div class="center-justification">
     <h2 class="fw-bold">Booking Management</h2>
     <p class="text-muted">View and manage customer bookings.</p>
@@ -684,10 +737,11 @@ $timeSlots = [
     </div>
 <?php endif; ?>
 
+
 <div class="table-responsive">
-    <table class="table table-bordered align-middle service-management-table">
-        <thead class="table-light">
-            <tr class="text-center">
+    <table class="table admin-table service-management-table">
+        <thead>
+            <tr>
                 <th scope="col">Booking ID</th>
                 <th scope="col">Customer</th>
                 <th scope="col">Profile Picture</th>
@@ -704,7 +758,7 @@ $timeSlots = [
         <tbody>
             <?php if (empty($bookings)): ?>
                 <tr>
-                    <td colspan="11" class="text-center">No bookings found.</td>
+                    <td colspan="10" class="text-center">No bookings found.</td>
                 </tr>
             <?php else: ?>
                 <?php foreach ($bookings as $booking): ?>
@@ -719,8 +773,8 @@ $timeSlots = [
                     ?>
                     <tr>
                         <td class="text-center"><?php echo $bookingId; ?></td>
-                        <td><?php echo $escapeHtml($booking['CUSTOMER_NAME'] ?? ''); ?></td>
-                        <td class="text-center">
+                        <td class ="text-center"><?php echo $escapeHtml($booking['CUSTOMER_NAME'] ?? ''); ?></td>
+                        <td class="text-center>
                             <?php
                             $customerPhoto = ltrim(
                                 (string)($booking['CUSTOMER_PHOTO'] ?? ''),
@@ -743,7 +797,7 @@ $timeSlots = [
                                 <span class="text-muted">No photo</span>
                             <?php endif; ?>
                         </td>
-                        <td>
+                        <td class = "text-center">
                             <?php
                             echo $escapeHtml(
                                 $serviceNames[$serviceType] ?? $serviceType
@@ -766,7 +820,7 @@ $timeSlots = [
                         </td>
                         <td><?php echo $escapeHtml($booking['SERVICE_ADDRESS'] ?? ''); ?></td>
                         <td><?php echo $escapeHtml($booking['ADDITIONAL_NOTES'] ?? ''); ?></td>
-                        <td>
+                        <td class= "text-center">
                             <?php
                             echo $escapeHtml(
                                 $booking['ASSIGNED_WORKERS'] ?? 'Unassigned'

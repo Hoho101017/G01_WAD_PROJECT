@@ -231,7 +231,7 @@ $lastNumber  = min($pages, $page + 2);
             type="text"
             name="search"
             class="form-control"
-            placeholder="Search by member ID, name or email"
+            placeholder="Search by member name or email"
             value="<?= e($search) ?>"
         >
         <button type="submit" class="btn-secondary-rounded">Search</button>
