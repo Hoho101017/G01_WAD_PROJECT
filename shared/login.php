@@ -164,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <title>Log In</title>
 
-    <script src="/G01_WAD_PROJECT/assets/js/login.js" defer></script>
+    <script src="/G01_WAD_PROJECT/assets/js/login.js?v=<?= filemtime(__DIR__ . '/../assets/js/login.js') ?>" defer></script>
 
 </head>
 
@@ -192,9 +192,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
             <label>Email *</label>
             <input type="email" name="email" id="email"  placeholder="example@gmail.com" required>
+             <small id="emailError" style="color:red;"></small>
+
 
             <label>Password *</label>
             <input type="password" name="password" id="password" placeholder="Enter your password" required>
+            <small id="passwordError" style="color:red;"></small>
             <p>
                 <a href="/G01_WAD_PROJECT/index.php?page=password_reset">Forgot password?</a>
             </p>
