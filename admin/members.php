@@ -296,7 +296,7 @@ $lastNumber  = min($pages, $page + 2);
                             <td><?= orDash($m['CUSTOMER_GENDER']) ?></td>
                             <td>
                                 <?= !empty($m['CUSTOMER_DOB'])
-                                    ? e(date('d M Y', strtotime($m['CUSTOMER_DOB'])))
+                                    ? e(date('d-m-Y', strtotime($m['CUSTOMER_DOB'])))
                                     : '-' ?>
                             </td>
                         </tr>
