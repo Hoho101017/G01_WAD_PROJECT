@@ -27,13 +27,13 @@ function fetchMemberPage(mysqli $conn, string $search, int $page, int $perPage =
     if ($search !== '') {
         // Escape LIKE wildcards typed by the user
         $like = '%' . addcslashes($search, '%_\\') . '%';
-        $where = 'WHERE registered_member.CUSTOMER_ID LIKE ? OR registered_member.CUSTOMER_NAME LIKE ? OR registered_member.CUSTOMER_EMAIL LIKE ?';
+        $where = 'WHERE rm.CUSTOMER_ID LIKE ? OR rm.CUSTOMER_NAME LIKE ? OR rm.CUSTOMER_EMAIL LIKE ?';
         $types = 'sss';
         $params = [$like, $like, $like];
     }
 
     // Total rows (for the page count)
-    $stmt = $conn->prepare("SELECT COUNT(*) AS total FROM registered_member $where");
+    $stmt = $conn->prepare("SELECT COUNT(*) AS total FROM registered_member AS rm $where");
     if ($types !== '') {
         $stmt->bind_param($types, ...$params);
     }
@@ -55,10 +55,10 @@ function fetchMemberPage(mysqli $conn, string $search, int $page, int $perPage =
         rm.CUSTOMER_EMAIL, 
         rm.CUSTOMER_GENDER, 
         rm.CUSTOMER_DOB,
-        mpi.FILE_PATH
-        FROM registered_member AS rm 
-        LEFT JOIN member_profile_images AS mpi
-        ON mpi.CUSTOMER_ID = rm.CUSTOMER_ID
+        mpi.FILE_PATH AS PROFILE_PHOTO
+        FROM registered_member AS rm
+        LEFT JOIN member_profile_image AS mpi
+            ON mpi.CUSTOMER_ID = rm.CUSTOMER_ID
         $where
         ORDER BY rm.CUSTOMER_ID ASC
         LIMIT ? OFFSET ?
@@ -77,13 +77,13 @@ function fetchMemberPage(mysqli $conn, string $search, int $page, int $perPage =
     ];
 }
 
-function e($value): string
+function e(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
 // Optional fields (address, gender, DOB) is nullable
-function orDash($value): string
+function orDash(mixed $value): string
 {
     $value = trim((string) ($value ?? ''));
     return $value === '' ? '-' : e($value);
@@ -228,13 +228,6 @@ $lastNumber  = min($pages, $page + 2);
         max-width: 260px;
     }
 
-    .mem-table .member-profile-picture {
-        width: 48px;
-        height: 48px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 1px solid #BAE6FD;
-    }
 </style>
 
 <div class="mem-wrap">
@@ -298,13 +291,15 @@ $lastNumber  = min($pages, $page + 2);
                         <tr>
                             <td><?= e($m['CUSTOMER_ID']) ?></td>
                             <td>
+                                <?php if ($hasProfilePhoto): ?>
                                 <img
-                                    src="<?= e(!empty($m['FILE_PATH']) ? $m['FILE_PATH'] : DEFAULT_AVATAR) ?>"
+                                    src="<?= e($profilePhoto) ?>"
                                     class="mem-avatar"
                                     alt="Profile picture of <?= e($m['CUSTOMER_NAME']) ?>"
-                                    loading="lazy"
-                                    onerror="this.onerror=null;this.src='<?= e(DEFAULT_AVATAR) ?>';"
-                                >
+                                    loading="lazy">
+                                <?php else: ?>
+                                    <span class="text-muted">No photo</span>
+                                <?php endif; ?>
                             </td>
                             <td class="mem-left"><?= orDash($m['CUSTOMER_NAME']) ?></td>
                             <td><?= orDash($m['CUSTOMER_PHONE']) ?></td>
