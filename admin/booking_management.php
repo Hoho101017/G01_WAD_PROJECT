@@ -893,7 +893,7 @@ $timeSlots = [
             tabindex="-1"
             aria-labelledby="editBooking<?php echo $bookingId; ?>Label"
             aria-hidden="true">
-            <div class="modal-dialog modal-lg">
+            <div class="modal-dialog">
                 <div class="modal-content">
                     <form method="post" action="admin/booking_management.php">
                         <div class="modal-header">
