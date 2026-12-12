@@ -11,6 +11,10 @@ $ids = isset($_GET['payment_id'])
 $orders = is_array($ids)
     ? get_payment_receipts($conn, (string) $_SESSION['user_id'], $ids)
     : [];
+$showBookingEmailNotice = empty($_GET['payment_id'])
+    && !empty($_SESSION['booking_confirmation_email_sent'])
+    && !empty($orders);
+unset($_SESSION['booking_confirmation_email_sent']);
 $total = array_sum(array_map(
     static function ($order) {
         $paymentAmount = (float) ($order['PAYMENT_AMOUNT'] ?? 0);
@@ -34,6 +38,12 @@ $allRefunds = $orders
 
 <div class="container py-4" style="max-width: 720px;">
     <h1 class="fw-bold mb-4">Payment Receipt</h1>
+
+    <?php if ($showBookingEmailNotice): ?>
+        <div class="alert alert-info no-print" role="status">
+            We've sent your booking information to your email address. Please check your inbox and junk/spam folder.
+        </div>
+    <?php endif; ?>
 
     <?php if (!$orders): ?>
         <div class="receipt-box">No receipt found.</div>

@@ -456,8 +456,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conn->commit();
 
             // Send Confirmation Email (a failed email must not cancel the payment)
+            $_SESSION['booking_confirmation_email_sent'] = false;
             try {
-                send_booking_email(
+                $_SESSION['booking_confirmation_email_sent'] = send_booking_email(
                     $_SESSION['customer_email'] ?? ($_SESSION['email'] ?? ''),
                     $_SESSION['name'] ?? 'Customer',
                     $paymentId,
