@@ -13,6 +13,8 @@ function updateCartTotal() {
 
 
 // Escape HTML values before inserting them into the page
+// Make text safe to display on a webpage 
+// by converting special HTML characters into harmless text codes
 function escapeHtml(value) {
 
     return String(value ?? '').replace(/[&<>"']/g, function (character) {
@@ -321,7 +323,7 @@ document.addEventListener('click', async function (event) {
 });
 
 
-// Update total when users select or deselect a booking
+// Update total price when users select or deselect a booking
 document.addEventListener('change', function (event) {
 
     if (event.target.classList.contains('cart-checkbox')) {
@@ -330,7 +332,7 @@ document.addEventListener('change', function (event) {
 });
 
 
-// Calculate the initial selected total when the page loads
+// Calculate the initial selected total  price when the page loads
 document.addEventListener('DOMContentLoaded', function () {
     updateCartTotal();
 });

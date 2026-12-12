@@ -1,4 +1,3 @@
-
 <?php
 
 //UI-05
@@ -217,7 +216,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $qty = count($groupBookings);
 
-                    // Increase quantity
+                    // Increase quantity through quantity button
                     if ($action === 'plus' && $qty < 10 && !empty($groupBookings)) { //max quantity is 10
 
                         // Use the latest booking as the reference
@@ -225,7 +224,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         // Set the new service date to seven days after the latest booking
                         $newServiceDate = new DateTime($latestBooking['TEMP_SERVICE_DATE']);
-                        $newServiceDate->modify('+7 days');
+                        $newServiceDate->modify('+7 days');  //new added booking will be 7 days after the latest booking
                         $newServiceDate = $newServiceDate->format('Y-m-d');
 
                         // Insert another actual booking into the database
@@ -258,7 +257,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                     }
 
-                    // Decrease quantity
+                    // Decrease quantity through quantity button
                     if ($action === 'minus' && $qty > 1) { //min quantity is 1
 
                         // Remove the latest booking record
@@ -347,9 +346,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
+        // Public User Cart Actions
         } else {
-
-            // Guest Cart Actions
             if ($action === 'plus' || $action === 'minus') {
 
                 $serviceId = isset($_POST['service_id']) ? (int) $_POST['service_id'] : 0;
@@ -385,13 +383,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $qty = count($groupBookings);
 
-                // Increase Quantity
+                // Increase quantity through quantity button
                 if ($action === 'plus' && $qty < 10 && !empty($groupBookings)) {
 
                     // Use the latest booking as the reference
                     $latestBooking = $groupBookings[0]['booking'];
 
-                    // Set the new service date to seven days after the latest booking
+                    // Set the new service date to 7 days after the latest booking
                     $newServiceDate = new DateTime($latestBooking['service_date']);
                     $newServiceDate->modify('+7 days');
 
@@ -407,7 +405,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['booking_cart'][$nextIndex] = $newBooking;
                 }
 
-                // Decrease Quantity
+                // Decrease quantity through quantity button
                 if ($action === 'minus' && $qty > 1) {
 
                     // Remove the latest booking record
@@ -421,7 +419,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } else {
 
-                // Retrieve guest cart item
+                // Retrieve public user cart item
                 if (preg_match('/^guest_(\d+)$/', (string) $cartKey, $matches)) {
 
                     $index = (int) $matches[1];
