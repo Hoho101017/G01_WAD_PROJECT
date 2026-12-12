@@ -11,6 +11,34 @@ if (session_status() === PHP_SESSION_NONE) {
 
 ob_start();
 
+// DATABASE CONNECTION
+require_once __DIR__ . '/includes/db_connect.php';
+
+// TRACK PUBLIC VISITOR
+if (
+    !isset($_SESSION['guest_id']) &&
+    !isset($_SESSION['user_id']) &&
+    !isset($_SESSION['admin_id'])
+) {
+
+    // Generate a unique 20-character Guest ID
+    $guestId = bin2hex(random_bytes(10));
+
+    // Insert visitor information into database
+    $stmt = $conn->prepare("
+        INSERT INTO public_user (GUEST_ID, ENTERED_AT)
+        VALUES (?, NOW())
+    ");
+
+    $stmt->bind_param("s", $guestId);
+    $stmt->execute();
+
+    $stmt->close();
+
+    // Store Guest ID in Session
+    $_SESSION['guest_id'] = $guestId;
+}
+
 // IDENTIFY CURRENT USER
 $loggedIn = isset($_SESSION['admin_id']) || isset($_SESSION['user_id']);
 
