@@ -545,7 +545,9 @@
                 </div>
 
                 <p>
-                    "Very neat and on time. Easy to book online."
+                    "Booked my services twice! 😍 Thank you so much for your continued support and trust. Special thanks to our hardworking team for their cooperation and dedication. 💚
+
+                     Even in the evening, I continue to receive positive messages and enquiries from other customers. Your support means a lot to us!"
                 </p>
 
                 <small>- Sample Customer A (5/5)</small>
@@ -566,7 +568,9 @@
                 </div>
 
                 <p>
-                    "The team was friendly and my home looks new."
+                    "Really satisfied with the housekeeping service! The cleaning team did a great job and delivered better results than expected. 
+                    The customer was happy with the service and is 
+                    looking forward to booking with us again. Thank you for your trust and support! ❤️"
                 </p>
 
                 <small>- Sample Customer B (5/5)</small>
@@ -587,7 +591,9 @@
                 </div>
 
                 <p>
-                    "Good price for the deep cleaning service."
+                  "Another happy customer! 🥰 We are grateful for every customer who chooses our housekeeping service. 
+                  Your positive feedback motivates our team 
+                  to continue providing quality cleaning services. Thank you for your continued support and recommendation!
                 </p>
 
                 <small>- Sample Customer C (5/5)</small>
