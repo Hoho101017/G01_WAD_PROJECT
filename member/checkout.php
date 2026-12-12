@@ -8,48 +8,6 @@ require_once __DIR__ . '/../includes/db_connect.php';
 // Mailer (sends the booking confirmation email)
 require_once __DIR__ . '/../includes/mailer.php';
 
-// Send Booking Confirmation Email
-function send_booking_email($toEmail, $toName, $paymentId, $paymentMethod, $items, $total, $timeSlots)
-{
-    $company = 'Madam Housekeeping Company';
-    $name    = htmlspecialchars($toName, ENT_QUOTES, 'UTF-8');
-
-    $html = '<p>Hi ' . $name . ',</p>'
-          . '<p>Thank you for your booking. Your payment has been received.</p>'
-          . '<p><strong>Payment ID:</strong> ' . (int) $paymentId . '<br>'
-          . '<strong>Payment method:</strong> ' . htmlspecialchars($paymentMethod, ENT_QUOTES, 'UTF-8') . '</p>';
-
-    $text = "Hi {$toName},\n\nThank you for your booking. Your payment has been received.\n\n"
-          . "Payment ID: {$paymentId}\nPayment method: {$paymentMethod}\n";
-
-    foreach ($items as $i => $item) {
-
-        $date = !empty($item['service_date'])
-            ? date('j-M-Y | l', strtotime($item['service_date']))
-            : '-';
-        $time = $timeSlots[$item['service_time']] ?? $item['service_time'];
-        $fee  = number_format($item['price'], 2);
-
-        $html .= '<hr><p><strong>Service ' . ($i + 1) . ': '
-              . htmlspecialchars($item['service_name'], ENT_QUOTES, 'UTF-8') . '</strong><br>'
-              . 'Date: ' . htmlspecialchars($date, ENT_QUOTES, 'UTF-8') . '<br>'
-              . 'Time: ' . htmlspecialchars($time, ENT_QUOTES, 'UTF-8') . '<br>'
-              . 'Address: ' . htmlspecialchars($item['service_address'], ENT_QUOTES, 'UTF-8') . '<br>'
-              . 'Additional notes: ' . htmlspecialchars($item['additional_notes'], ENT_QUOTES, 'UTF-8') . '<br>'
-              . 'Cleaning fee: RM ' . $fee . '</p>';
-
-        $text .= "\nService " . ($i + 1) . ": {$item['service_name']}\n"
-              . "Date: {$date}\nTime: {$time}\nAddress: {$item['service_address']}\n"
-              . "Additional notes: {$item['additional_notes']}\nCleaning fee: RM {$fee}\n";
-    }
-
-    $html .= '<hr><p><strong>Total payment: RM ' . number_format($total, 2) . '</strong></p>'
-           . '<p>' . $company . '</p>';
-    $text .= "\nTotal payment: RM " . number_format($total, 2) . "\n\n" . $company;
-
-    return mail__send($toEmail, $toName, $company . ' - Booking Confirmation', $html, $text);
-}
-
 // Start Session
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -458,7 +416,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Send Confirmation Email (a failed email must not cancel the payment)
             $_SESSION['booking_confirmation_email_sent'] = false;
             try {
-                $_SESSION['booking_confirmation_email_sent'] = send_booking_email(
+                $_SESSION['booking_confirmation_email_sent'] = mail_booking_receipt(
                     $_SESSION['customer_email'] ?? ($_SESSION['email'] ?? ''),
                     $_SESSION['name'] ?? 'Customer',
                     $paymentId,

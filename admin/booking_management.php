@@ -21,6 +21,7 @@ if (
 }
 
 require_once __DIR__ . '/../includes/db_connect.php';
+require_once __DIR__ . '/../includes/mailer.php';
 
 $dashboardRoute= 'dashboard';
 
@@ -395,12 +396,16 @@ if (
 
             $bookingCheck = $conn->prepare(
                 'SELECT b.BOOKING_STATUS, b.SERVICE_DATE, b.SERVICE_TIME,
-                        cs.SERVICE_PRICE, p.PAYMENT_METHOD
+                        b.SERVICE_ADDRESS, b.ADDITIONAL_NOTES,
+                        cs.SERVICE_PRICE, cs.SERVICE_TYPE, p.PAYMENT_METHOD,
+                        rm.CUSTOMER_NAME, rm.CUSTOMER_EMAIL
                  FROM booking AS b
                  INNER JOIN cleaning_service AS cs
                      ON cs.SERVICE_ID = b.SERVICE_ID
                  INNER JOIN payment AS p
                      ON p.PAYMENT_ID = b.PAYMENT_ID
+                 LEFT JOIN registered_member AS rm
+                     ON rm.CUSTOMER_ID = b.CUSTOMER_ID
                  WHERE b.BOOKING_ID = ?
                  FOR UPDATE'
             );
@@ -409,14 +414,24 @@ if (
             $existingBookingStatus = null;
             $existingServiceDate = null;
             $existingServiceTime = null;
+            $existingServiceAddress = null;
+            $existingAdditionalNotes = null;
             $bookingPrice = null;
+            $serviceType = null;
             $paymentMethod = null;
+            $customerName = null;
+            $customerEmail = null;
             $bookingCheck->bind_result(
                 $existingBookingStatus,
                 $existingServiceDate,
                 $existingServiceTime,
+                $existingServiceAddress,
+                $existingAdditionalNotes,
                 $bookingPrice,
-                $paymentMethod
+                $serviceType,
+                $paymentMethod,
+                $customerName,
+                $customerEmail
             );
             $bookingExists = $bookingCheck->fetch();
             $bookingCheck->close();
@@ -543,6 +558,47 @@ if (
 
             $conn->commit();
             $transactionStarted = false;
+
+            $refundServiceNames = [
+                'R' => 'Regular Cleaning',
+                'D' => 'Deep Cleaning',
+                'M' => 'Move-in/Move-out Cleaning'
+            ];
+            $refundTimeSlots = [
+                '0800-1200' => '08:00 AM - 12:00 PM',
+                '1300-1700' => '01:00 PM - 05:00 PM'
+            ];
+            try {
+                $emailSent = mail_booking_receipt(
+                    (string)$customerEmail,
+                    (string)$customerName,
+                    $refundPaymentId,
+                    (string)$paymentMethod,
+                    [[
+                        'service_name' => $refundServiceNames[$serviceType] ?? 'Housekeeping Service',
+                        'service_date' => $existingServiceDate,
+                        'service_time' => $existingServiceTime,
+                        'service_address' => $existingServiceAddress,
+                        'additional_notes' => $existingAdditionalNotes
+                    ]],
+                    $refundAmount,
+                    $refundTimeSlots,
+                    $bookingId,
+                    $refundReceiptId,
+                    $paymentDateTime
+                );
+                if (!$emailSent) {
+                    error_log('Refund receipt email failed for booking ID ' . $bookingId . '.');
+                }
+            } catch (Throwable $mailError) {
+                error_log(
+                    'Refund receipt email error for booking ID '
+                    . $bookingId
+                    . ': '
+                    . $mailError->getMessage()
+                );
+            }
+
             $redirectWithMessage(
                 'Booking cancelled and refund recorded successfully.',
                 'success'
