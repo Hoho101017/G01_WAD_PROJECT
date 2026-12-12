@@ -5,10 +5,6 @@ return [
     // false = send through SMTP
     'dev_log'    => false,
 
-    // 'smtp' = PHPMailer (recommended, same settings on every teammate's PC)
-    // 'mail' = PHP mail() with XAMPP's sendmail (only host/port/username/password below are then ignored)
-    'transport'  => 'smtp',
-
     'host'       => 'smtp.gmail.com',
     'port'       => 587,                                   // STARTTLS
     'username'   => 'zhiyunloh@gmail.com',

@@ -6,6 +6,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../includes/db_connect.php';
+require_once __DIR__ . '/../includes/mailer.php';
 header('Content-Type: application/json');
 
 
@@ -129,44 +130,10 @@ $otp = str_pad(
 $otpHash = password_hash($otp, PASSWORD_DEFAULT);
 
 
-// Email configuration
-// IMPORTANT: Replace with your configured sender email.
-
-$fromEmail = 'YOUR_CONFIGURED_GMAIL@gmail.com';
-
-$subject = $purpose === 'password_reset'
-    ? 'Madam Housekeeping - Password Reset'
-    : 'Madam Housekeeping - Email Verification';
-
-$message = "Hello,\n\n";
-
-$message .= $purpose === 'password_reset'
-    ? "Your password reset code is: " . $otp . "\n\n"
-    : "Your email verification code is: " . $otp . "\n\n";
-
-$message .= "This OTP is valid for 5 minutes.\n";
-
-$message .= "Please do not share this code with anyone.\n\n";
-
-$message .= "Thank you,\nMadam Housekeeping Company";
-
-$headers = "From: Madam Housekeeping <{$fromEmail}>\r\n";
-
-$headers .= "Reply-To: {$fromEmail}\r\n";
-
-$headers .= "MIME-Version: 1.0\r\n";
-
-$headers .= "Content-Type: text/plain; charset=UTF-8\r\n";
-
-
 // Send Email
-
-$mailSent = mail(
-    $email,
-    $subject,
-    $message,
-    $headers
-);
+$mailSent = $purpose === 'password_reset'
+    ? mail_password_reset_otp($email, $otp, 5)
+    : mail_signup_otp($email, $otp, 5);
 
 
 if (!$mailSent) {

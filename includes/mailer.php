@@ -6,11 +6,11 @@
 //   mail_password_otp($toEmail, $toName, $code, $validMinutes) -> bool
 //   mail_password_changed($toEmail, $toName)                   -> bool
 //   mail_signup_otp($toEmail, $code, $validMinutes)            -> bool   (sign-up email verification)
+//   mail_password_reset_otp($toEmail, $code, $validMinutes)    -> bool
 //
 // Settings live in includes/mail_config.php (copy mail_config.sample.php).
 // With 'dev_log' => true no email is sent; the message is written to logs/mail.log instead.
-// 'transport' => 'smtp' (default) uses PHPMailer; 'transport' => 'mail' uses PHP's mail()
-// (for machines where XAMPP's sendmail is already configured).
+// Emails are sent through PHPMailer over SMTP.
 
 const MAIL_COMPANY = 'Madam Housekeeping Company';
 
@@ -75,21 +75,6 @@ function mail__send(string $toEmail, string $toName, string $subject, string $ht
         }
         $entry = '[' . date('Y-m-d H:i:s') . "] To: {$toEmail}\nSubject: {$subject}\n{$textBody}\n----\n";
         return file_put_contents($dir . '/mail.log', $entry, FILE_APPEND | LOCK_EX) !== false;
-    }
-
-    // PHP mail() transport (uses the server's own sendmail configuration)
-    if (($cfg['transport'] ?? 'smtp') === 'mail') {
-        $fromEmail = (string)($cfg['from_email'] ?? '');
-        if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
-            error_log('Mailer: from_email is missing or invalid in includes/mail_config.php.');
-            return false;
-        }
-        $fromName = trim(str_replace(["\r", "\n", '"', '<', '>'], ' ', (string)($cfg['from_name'] ?? MAIL_COMPANY)));
-        $headers  = "From: {$fromName} <{$fromEmail}>\r\n"
-                  . "Reply-To: {$fromEmail}\r\n"
-                  . "MIME-Version: 1.0\r\n"
-                  . "Content-Type: text/plain; charset=UTF-8\r\n";
-        return @mail($toEmail, $subject, $textBody, $headers);
     }
 
     if (empty($cfg['host']) || empty($cfg['username']) || empty($cfg['password']) || empty($cfg['from_email'])) {
@@ -188,4 +173,25 @@ function mail_signup_otp(string $toEmail, string $code, int $validMinutes): bool
           . MAIL_COMPANY;
 
     return mail__send($toEmail, '', MAIL_COMPANY . ' - Email Verification', $html, $text);
+}
+
+/** Email the 6-digit code used to reset a forgotten password. */
+function mail_password_reset_otp(string $toEmail, string $code, int $validMinutes): bool {
+    if (!preg_match('/^\d{6}$/', $code)) {
+        return false;
+    }
+
+    $html = '<p>Hello,</p>'
+          . '<p>Your password reset code is:</p>'
+          . '<p style="font-size:28px;font-weight:bold;letter-spacing:6px;">' . $code . '</p>'
+          . '<p>This code is valid for ' . $validMinutes . ' minutes. '
+          . 'If you did not request a password reset, you can ignore this email.</p>'
+          . '<p>' . MAIL_COMPANY . '</p>';
+
+    $text = "Hello,\n\nYour password reset code is: {$code}\n\n"
+          . "This code is valid for {$validMinutes} minutes. "
+          . "If you did not request a password reset, you can ignore this email.\n\n"
+          . MAIL_COMPANY;
+
+    return mail__send($toEmail, '', MAIL_COMPANY . ' - Password Reset', $html, $text);
 }
