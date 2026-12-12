@@ -161,7 +161,7 @@
     <!-- HOUSEKEEPING SERVICES -->
     <section class="home-section">
 
-        <h2>Our Housekeeping Services</h2>
+        <h2 class="my-4">Our Housekeeping Services</h2>
 
         <div class="home-services-grid">
 
@@ -185,7 +185,7 @@
     <!-- ABOUT US -->
     <section class="home-section" id="about-us">
 
-        <br><h2>About Us</h2>
+        <h2 class="my-4">About Us</h2>
 
         <div class="home-about-grid">
 
@@ -231,7 +231,7 @@
     <!-- CUSTOMER FEEDBACK -->
     <section class="home-section">
 
-        <br><h2>Customer Feedback</h2>
+        <h2 class="my-4">Customer Feedback</h2>
 
         <div class="home-feedback-grid">
 

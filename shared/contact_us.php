@@ -1,4 +1,3 @@
-
 <?php
 
 $whatsapp = "60105553136";
@@ -63,10 +62,6 @@ $link = "https://wa.me/" . $whatsapp . "?text=" . urlencode($message);
 /* Phone Size */
 @media screen and (max-width: 768px) {
 
-    .contact {
-        padding: 15px;
-    }
-
     .contact h1 {
         font-size: 30px;
     }
@@ -88,9 +83,9 @@ $link = "https://wa.me/" . $whatsapp . "?text=" . urlencode($message);
 </style>
 
 
-<div class="contact">
+<div class="container">
 
-    <h1>Contact Us</h1>
+    <h1 class="mb-4">Contact Us</h1>
 
     <!-- Contact Information -->
     <div class="contact-info">
