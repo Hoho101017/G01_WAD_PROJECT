@@ -7,6 +7,7 @@
 //   mail_password_changed($toEmail, $toName)                   -> bool
 //   mail_signup_otp($toEmail, $code, $validMinutes)            -> bool   (sign-up email verification)
 //   mail_password_reset_otp($toEmail, $code, $validMinutes)    -> bool
+//   mail_booking_receipt(...)                                   -> bool
 //
 // Settings live in includes/mail_config.php (copy mail_config.sample.php).
 // With 'dev_log' => true no email is sent; the message is written to logs/mail.log instead.
@@ -115,6 +116,113 @@ function mail__send(string $toEmail, string $toName, string $subject, string $ht
         error_log('Mailer error: ' . $ex->getMessage());
         return false;
     }
+}
+
+/** Email one or more booking receipt lines, including refunds when the amount is negative. */
+function mail_booking_receipt(
+    string $toEmail,
+    string $toName,
+    int $paymentId,
+    string $paymentMethod,
+    array $items,
+    float $paymentAmount,
+    array $timeSlots,
+    ?int $refundBookingId = null,
+    ?int $receiptId = null,
+    ?string $paymentDateTime = null
+): bool {
+    $isRefund = $paymentAmount < 0;
+    if ($isRefund && ($refundBookingId === null || $refundBookingId < 1)) {
+        error_log('Mailer: a refund receipt requires a valid booking ID.');
+        return false;
+    }
+
+    $name = htmlspecialchars($toName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safePaymentMethod = htmlspecialchars($paymentMethod, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $subject = $isRefund
+        ? MAIL_COMPANY . ' - [REFUND] Receipt'
+        : MAIL_COMPANY . ' - Booking Confirmation';
+
+    if ($isRefund) {
+        $html = '<p>Hi ' . $name . ',</p>'
+              . '<p>Your booking has been refunded. This email is your refund receipt.</p>'
+              . '<p><strong>[REFUND]</strong><br>'
+              . '<strong>Refund for booking_id:</strong> ' . $refundBookingId . '<br>';
+        $text = "Hi {$toName},\n\nYour booking has been refunded. This email is your refund receipt.\n\n"
+              . "[REFUND]\nRefund for booking_id: {$refundBookingId}\n";
+        if ($receiptId !== null) {
+            $html .= '<strong>Receipt No.:</strong> ' . $receiptId . '<br>';
+            $text .= "Receipt No.: {$receiptId}\n";
+        }
+        $html .= '<strong>Payment ID:</strong> ' . $paymentId . '<br>'
+               . '<strong>Refunded on:</strong> '
+               . htmlspecialchars(
+                   $paymentDateTime !== null
+                       ? date('j F Y, h:i A', strtotime($paymentDateTime))
+                       : date('j F Y, h:i A'),
+                   ENT_QUOTES | ENT_SUBSTITUTE,
+                   'UTF-8'
+               )
+               . '<br><strong>Payment method:</strong> ' . $safePaymentMethod . '</p>';
+        $text .= "Payment ID: {$paymentId}\nRefunded on: "
+               . ($paymentDateTime !== null
+                   ? date('j F Y, h:i A', strtotime($paymentDateTime))
+                   : date('j F Y, h:i A'))
+               . "\nPayment method: {$paymentMethod}\n";
+    } else {
+        $html = '<p>Hi ' . $name . ',</p>'
+              . '<p>Thank you for your booking. Your payment has been received.</p>'
+              . '<p><strong>Payment ID:</strong> ' . $paymentId . '<br>'
+              . '<strong>Payment method:</strong> ' . $safePaymentMethod . '</p>';
+        $text = "Hi {$toName},\n\nThank you for your booking. Your payment has been received.\n\n"
+              . "Payment ID: {$paymentId}\nPayment method: {$paymentMethod}\n";
+    }
+
+    foreach ($items as $i => $item) {
+        $date = !empty($item['service_date'])
+            ? date('j-M-Y | l', strtotime($item['service_date']))
+            : '-';
+        $serviceTime = (string)($item['service_time'] ?? '');
+        $time = $timeSlots[$serviceTime] ?? $serviceTime;
+        $serviceName = (string)($item['service_name'] ?? 'Housekeeping Service');
+        $address = (string)($item['service_address'] ?? '');
+        $additionalNotes = (string)($item['additional_notes'] ?? '');
+
+        $html .= '<hr><p><strong>'
+              . ($isRefund ? '[REFUND] ' : '')
+              . 'Service ' . ($i + 1) . ': '
+              . htmlspecialchars($serviceName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</strong><br>'
+              . 'Date: ' . htmlspecialchars($date, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '<br>'
+              . 'Time: ' . htmlspecialchars((string)$time, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '<br>'
+              . 'Address: ' . htmlspecialchars($address, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '<br>'
+              . 'Additional notes: ' . htmlspecialchars($additionalNotes, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $text .= "\n" . ($isRefund ? '[REFUND] ' : '')
+               . 'Service ' . ($i + 1) . ": {$serviceName}\n"
+               . "Date: {$date}\nTime: {$time}\nAddress: {$address}\n"
+               . "Additional notes: {$additionalNotes}";
+
+        if ($isRefund) {
+            $html .= '</p>';
+            $text .= "\n";
+        } else {
+            $fee = number_format((float)($item['price'] ?? 0), 2);
+            $html .= '<br>Cleaning fee: RM ' . $fee . '</p>';
+            $text .= "\nCleaning fee: RM {$fee}\n";
+        }
+    }
+
+    $amount = number_format(abs($paymentAmount), 2);
+    if ($isRefund) {
+        $html .= '<hr><p><strong>Refund amount: -RM ' . $amount . '</strong></p>'
+               . '<p>' . MAIL_COMPANY . '</p>';
+        $text .= "\nRefund amount: -RM {$amount}\n\n" . MAIL_COMPANY;
+    } else {
+        $html .= '<hr><p><strong>Total payment: RM ' . number_format($paymentAmount, 2) . '</strong></p>'
+               . '<p>' . MAIL_COMPANY . '</p>';
+        $text .= "\nTotal payment: RM " . number_format($paymentAmount, 2) . "\n\n" . MAIL_COMPANY;
+    }
+
+    return mail__send($toEmail, $toName, $subject, $html, $text);
 }
 
 /** Email the 6-digit password-change code. */
