@@ -5,6 +5,51 @@
 // Database Connection
 require_once __DIR__ . '/../includes/db_connect.php';
 
+// Mailer (sends the booking confirmation email)
+require_once __DIR__ . '/../includes/mailer.php';
+
+// Send Booking Confirmation Email
+function send_booking_email($toEmail, $toName, $paymentId, $paymentMethod, $items, $total, $timeSlots)
+{
+    $company = 'Madam Housekeeping Company';
+    $name    = htmlspecialchars($toName, ENT_QUOTES, 'UTF-8');
+
+    $html = '<p>Hi ' . $name . ',</p>'
+          . '<p>Thank you for your booking. Your payment has been received.</p>'
+          . '<p><strong>Payment ID:</strong> ' . (int) $paymentId . '<br>'
+          . '<strong>Payment method:</strong> ' . htmlspecialchars($paymentMethod, ENT_QUOTES, 'UTF-8') . '</p>';
+
+    $text = "Hi {$toName},\n\nThank you for your booking. Your payment has been received.\n\n"
+          . "Payment ID: {$paymentId}\nPayment method: {$paymentMethod}\n";
+
+    foreach ($items as $i => $item) {
+
+        $date = !empty($item['service_date'])
+            ? date('j-M-Y | l', strtotime($item['service_date']))
+            : '-';
+        $time = $timeSlots[$item['service_time']] ?? $item['service_time'];
+        $fee  = number_format($item['price'], 2);
+
+        $html .= '<hr><p><strong>Service ' . ($i + 1) . ': '
+              . htmlspecialchars($item['service_name'], ENT_QUOTES, 'UTF-8') . '</strong><br>'
+              . 'Date: ' . htmlspecialchars($date, ENT_QUOTES, 'UTF-8') . '<br>'
+              . 'Time: ' . htmlspecialchars($time, ENT_QUOTES, 'UTF-8') . '<br>'
+              . 'Address: ' . htmlspecialchars($item['service_address'], ENT_QUOTES, 'UTF-8') . '<br>'
+              . 'Additional notes: ' . htmlspecialchars($item['additional_notes'], ENT_QUOTES, 'UTF-8') . '<br>'
+              . 'Cleaning fee: RM ' . $fee . '</p>';
+
+        $text .= "\nService " . ($i + 1) . ": {$item['service_name']}\n"
+              . "Date: {$date}\nTime: {$time}\nAddress: {$item['service_address']}\n"
+              . "Additional notes: {$item['additional_notes']}\nCleaning fee: RM {$fee}\n";
+    }
+
+    $html .= '<hr><p><strong>Total payment: RM ' . number_format($total, 2) . '</strong></p>'
+           . '<p>' . $company . '</p>';
+    $text .= "\nTotal payment: RM " . number_format($total, 2) . "\n\n" . $company;
+
+    return mail__send($toEmail, $toName, $company . ' - Booking Confirmation', $html, $text);
+}
+
 // Start Session
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -410,6 +455,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Commit Transaction
             $conn->commit();
 
+            // Send Confirmation Email (a failed email must not cancel the payment)
+            try {
+                send_booking_email(
+                    $_SESSION['customer_email'] ?? ($_SESSION['email'] ?? ''),
+                    $_SESSION['name'] ?? 'Customer',
+                    $paymentId,
+                    $paymentMethod,
+                    $orderItems,
+                    $total,
+                    $timeSlots
+                );
+            } catch (Throwable $mailError) {
+                error_log('Checkout Email Error: ' . $mailError->getMessage());
+            }
+
             // Clear Cart And Save Payment ID For The Receipt Page
             unset(
                 $_SESSION['pending_booking'],
@@ -480,13 +540,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <form method="POST" action="index.php?page=checkout">
 
-        <!-- BOOKING DETAILS -->
-        <?php foreach ($orderItems as $i => $item): ?>
+        <div class="row g-4">
 
-            <div class="row g-4 mb-3">
+            <!-- LEFT COLUMN -->
+            <div class="col-md-6">
 
-                <!-- LEFT COLUMN -->
-                <div class="col-md-6">
+                <?php foreach ($orderItems as $i => $item): ?>
 
                     <?php if (count($orderItems) > 1): ?>
                         <h5 class="fw-bold">
@@ -540,23 +599,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         >
                     </div>
 
-                    <!-- ADDITIONAL NOTES -->
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Additional Notes</label>
-                        <textarea class="form-control" rows="5" readonly><?php echo htmlspecialchars($item['additional_notes']); ?></textarea>
-                    </div>
-
-                </div>
+                <?php endforeach; ?>
 
             </div>
 
-            <hr>
+            <!-- RIGHT COLUMN -->
+            <div class="col-md-6">
 
-        <?php endforeach; ?>
-
-        <div class="row g-4">
-
-            <div class="col-md-6 offset-md-6">
+                <!-- ADDITIONAL NOTES -->
+                <?php foreach ($orderItems as $i => $item): ?>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Additional Notes<?php echo count($orderItems) > 1 ? ' (Service ' . ($i + 1) . ')' : ''; ?>
+                        </label>
+                        <textarea class="form-control" rows="5" readonly><?php echo htmlspecialchars($item['additional_notes']); ?></textarea>
+                    </div>
+                <?php endforeach; ?>
 
                 <!-- PAYMENT METHOD -->
                 <div class="mb-3">
