@@ -7,6 +7,7 @@ require_once __DIR__ . '/../includes/db_connect.php';
 
 $sql1 = "
     SELECT
+        (SELECT COUNT(DISTINCT GUEST_ID) FROM public_user) AS total_visitors,
         (SELECT COUNT(DISTINCT CUSTOMER_ID) FROM registered_member) AS total_members,
         (SELECT COUNT(DISTINCT SERVICE_ID) FROM cleaning_service) AS total_services,
         (SELECT COUNT(DISTINCT BOOKING_ID)
@@ -21,6 +22,7 @@ if (!$result1) {
 
 $row1 = mysqli_fetch_assoc($result1);
 
+$total_visitors = $row1['total_visitors'];
 $total_members = $row1['total_members'];
 $total_services = $row1['total_services'];
 $total_bookings_today = $row1['total_bookings_today'];
@@ -138,6 +140,10 @@ mysqli_close($conn);
         <div class="dashboard-card-container">
             <h5><b>Total Members</b></h5>
             <h1 class="center-justification"><b><?php echo $total_members ?></b></h1>
+        </div>
+        <div class="dashboard-card-container">
+            <h5><b>Total Visitors</b></h5>
+            <h1 class="center-justification"><b><?php echo $total_visitors ?></b></h1>
         </div>
     </div>
     <div class="dashboard-card">
