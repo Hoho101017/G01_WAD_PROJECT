@@ -1,6 +1,18 @@
+<!--
+AJAX Cart Actions
+AJAX allows JavaScript to communicate with the PHP backend without refreshing the entire webpage
+
+1. cart.php - Displays cart items and quantity buttons
+2. JavaScript Fetch API (AJAX) - Sends action and SERVICE_ID
+3. cart_action.php - Processes the request and updates the database/session
+4. JSON response - Returns updated booking information in JSON format
+5. JavaScript updates cart.php - Changes quantity, booking rows and selected total without refreshing
+-->
+
+
 <?php
 
-// AJAX Cart Actions
+//cart_action php handles the backend quantity operations and returns updated data
 
 // Start Session
 if (session_status() === PHP_SESSION_NONE) {
@@ -8,6 +20,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // Return JSON response
+// Response returned by the PHP file is in JSON format, not HTML.
 header('Content-Type: application/json; charset=utf-8');
 
 // Database Connection
@@ -19,7 +32,7 @@ $isMember = isset($_SESSION['user_id']) &&
 
 $customerId = $isMember ? (string) $_SESSION['user_id'] : null;
 
-// Guest Cart
+// Public user cart
 if (!isset($_SESSION['booking_cart'])) {
     $_SESSION['booking_cart'] = [];
 }
