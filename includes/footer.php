@@ -6,12 +6,12 @@
 
 <footer class="footer bg-dark text-white mt-5">
 
-    <div class="container">
+    <div class>
 
         <!-- Company Information -->
-        <div class>
+        <div class="container-fluid">
 
-            <h5 class="fw-bold mb-3" style="color: #86EFAC;">
+            <h5 class="fw-bold mb-3 mt-3" style="color: #86EFAC;">
                 Madam Housekeeping Company
             </h5>
         
