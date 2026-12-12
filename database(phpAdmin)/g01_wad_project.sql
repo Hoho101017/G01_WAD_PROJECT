@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 11, 2026 at 02:42 PM
+-- Generation Time: Dec 12, 2026 at 06:46 PM
 -- Server version: 10.4.32-MariaDB
--- PHP Version: 8.0.30
+-- PHP Version: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -38,7 +38,7 @@ CREATE TABLE `administrator` (
 --
 
 INSERT INTO `administrator` (`ADMIN_ID`, `ADMIN_PASSWORD`, `ADMIN_USERNAME`) VALUES
-('104788@siswa.unimas.my', '$2y$10$Ys85dpS829SuoqnDJtcsYOqTM6TapgEq9k/EXFlmovoBCV0316ley', 'Yun');
+('104788@siswa.unimas.my', '$2a$12$vhIyAp5/qhBcaVrHa/alSeF1CD/I42agGjcwjNcurMnIGC48BfdnO', 'Yun');
 
 -- --------------------------------------------------------
 
