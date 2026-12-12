@@ -27,7 +27,7 @@ function fetchMemberPage(mysqli $conn, string $search, int $page, int $perPage =
     if ($search !== '') {
         // Escape LIKE wildcards typed by the user
         $like = '%' . addcslashes($search, '%_\\') . '%';
-        $where = 'WHERE CUSTOMER_ID LIKE ? OR CUSTOMER_NAME LIKE ? OR CUSTOMER_EMAIL LIKE ?';
+        $where = 'WHERE registered_member.CUSTOMER_ID LIKE ? OR registered_member.CUSTOMER_NAME LIKE ? OR registered_member.CUSTOMER_EMAIL LIKE ?';
         $types = 'sss';
         $params = [$like, $like, $like];
     }
@@ -227,6 +227,14 @@ $lastNumber  = min($pages, $page + 2);
     .mem-table .mem-address {
         max-width: 260px;
     }
+
+    .mem-table .member-profile-picture {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid #BAE6FD;
+    }
 </style>
 
 <div class="mem-wrap">
@@ -274,10 +282,19 @@ $lastNumber  = min($pages, $page + 2);
             <tbody>
                 <?php if (empty($members)): ?>
                     <tr>
-                        <td colspan="7" class="text-muted">No members found.</td>
+                        <td colspan="8" class="text-muted">No members found.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($members as $m): ?>
+                        <?php
+                        $profilePhoto = ltrim((string)($m['PROFILE_PHOTO'] ?? ''), '/');
+                        $profilePhotoFile = dirname(__DIR__)
+                            . DIRECTORY_SEPARATOR
+                            . str_replace('/', DIRECTORY_SEPARATOR, $profilePhoto);
+                        $hasProfilePhoto = $profilePhoto !== ''
+                            && strpos($profilePhoto, 'uploads/profile/') === 0
+                            && is_file($profilePhotoFile);
+                        ?>
                         <tr>
                             <td><?= e($m['CUSTOMER_ID']) ?></td>
                             <td>
