@@ -1,3 +1,4 @@
+
 <?php
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -6,6 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../includes/db_connect.php';
 
+// Generate CSRF token
 if (empty($_SESSION['password_reset_csrf'])) {
     $_SESSION['password_reset_csrf'] = bin2hex(random_bytes(32));
 }
@@ -13,37 +15,54 @@ if (empty($_SESSION['password_reset_csrf'])) {
 $errorMessage = '';
 $emailValue = '';
 
+// Handle password reset form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
     $emailValue = strtolower(trim($_POST['email'] ?? ''));
     $otp = trim($_POST['otp'] ?? '');
     $password = $_POST['password'] ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
     $csrfToken = $_POST['csrf_token'] ?? '';
 
+    // 1. CSRF validation
     if (
-    empty($_SESSION['password_reset_csrf']) ||
-    !hash_equals($_SESSION['password_reset_csrf'], $csrfToken)
-) {
-    $errorMessage = 'Invalid request. Please refresh the page.';
+        empty($_SESSION['password_reset_csrf']) ||
+        !hash_equals($_SESSION['password_reset_csrf'], $csrfToken)
+    ) {
+        $errorMessage = 'Invalid request. Please refresh the page.';
 
-} elseif (!filter_var($emailValue, FILTER_VALIDATE_EMAIL) || strlen($emailValue) > 50) {
-    $errorMessage = 'Please enter a valid email address.';
+    // 2. Email validation
+    } elseif (
+        !filter_var($emailValue, FILTER_VALIDATE_EMAIL) ||
+        strlen($emailValue) > 50
+    ) {
+        $errorMessage = 'Please enter a valid email address.';
 
-} elseif (!preg_match('/^[0-9]{6}$/', $otp)) {
-    $errorMessage = 'Enter the 6-digit password reset code.';
+    // 3. OTP format validation
+    } elseif (!preg_match('/^[0-9]{6}$/', $otp)) {
+        $errorMessage = 'Enter the 6-digit password reset code.';
 
-} elseif ($password === '') {
-    $errorMessage = 'Please enter your password.';
+    // 4. Empty password validation
+    } elseif ($password === '') {
+        $errorMessage = 'Please enter your password.';
 
-} elseif (!preg_match('/^(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+\-=\[\]{};\'"\\\\|,.<>\/?`~])[A-Za-z0-9!@#$%^&*()_+\-=\[\]{};\'"\\\\|,.<>\/?`~]{6,8}$/', $password)) {
-    $errorMessage = 'Password must contain 6–8 characters, at least one uppercase letter, one number and one special character, without spaces.';
+    // 5. Password strength validation
+    } elseif (!preg_match(
+        '/^(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s])\S{6,8}$/',
+        $password
+    )) {
+        $errorMessage = 'Password must contain 6–8 characters, at least one uppercase letter, one number and one special character, without spaces.';
 
-} elseif ($password !== $confirmPassword) {
-    $errorMessage = 'Passwords do not match.';
+    // 6. Confirm password validation
+    } elseif ($password !== $confirmPassword) {
+        $errorMessage = 'Passwords do not match.';
 
-} else {
+    } else {
+
+        // Retrieve OTP data from session
         $otpData = $_SESSION['password_reset_otp'] ?? null;
 
+        // 7. Check OTP session data and email
         if (
             !is_array($otpData) ||
             !isset(
@@ -55,27 +74,75 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             strcasecmp($otpData['email'], $emailValue) !== 0
         ) {
             $errorMessage = 'The reset code is invalid or expired. Request a new code.';
+
+        // 8. Check OTP expiration
         } elseif (time() > $otpData['expires_at']) {
+
             unset($_SESSION['password_reset_otp']);
+
             $errorMessage = 'The reset code is invalid or expired. Request a new code.';
+
+        // 9. Maximum OTP attempts validation
         } elseif ($otpData['attempts'] >= 5) {
+
             unset($_SESSION['password_reset_otp']);
+
             $errorMessage = 'Too many incorrect codes. Request a new code.';
+
+        // 10. Verify OTP
         } elseif (!password_verify($otp, $otpData['hash'])) {
+
             $_SESSION['password_reset_otp']['attempts']++;
 
             if ($_SESSION['password_reset_otp']['attempts'] >= 5) {
+
                 unset($_SESSION['password_reset_otp']);
+
                 $errorMessage = 'Too many incorrect codes. Request a new code.';
+
             } else {
+
                 $errorMessage = 'The reset code is incorrect.';
+
             }
+
         } else {
-            $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+
+            // 11. Hash new password
+            $hashedPassword = password_hash(
+                $password,
+                PASSWORD_DEFAULT
+            );
+
             $updateStmt = null;
             $passwordUpdated = false;
 
             try {
+
+                // Check whether the member exists first
+                $checkStmt = $conn->prepare(
+                    "SELECT CUSTOMER_EMAIL
+                     FROM registered_member
+                     WHERE CUSTOMER_EMAIL = ?
+                     LIMIT 1"
+                );
+
+                if (!$checkStmt) {
+                    throw new mysqli_sql_exception($conn->error);
+                }
+
+                $checkStmt->bind_param("s", $emailValue);
+                $checkStmt->execute();
+
+                $memberExists = $checkStmt->get_result()->num_rows === 1;
+
+                $checkStmt->close();
+
+                if (!$memberExists) {
+                    throw new mysqli_sql_exception('Member account not found.');
+                }
+
+                // 12. Update password in database
                 $updateStmt = $conn->prepare(
                     "UPDATE registered_member
                      SET CUSTOMER_PASSWORD = ?
@@ -86,69 +153,108 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new mysqli_sql_exception($conn->error);
                 }
 
-                if (!$updateStmt->bind_param("ss", $hashedPassword, $emailValue) || !$updateStmt->execute()) {
+                if (
+                    !$updateStmt->bind_param(
+                        "ss",
+                        $hashedPassword,
+                        $emailValue
+                    ) ||
+                    !$updateStmt->execute()
+                ) {
                     throw new mysqli_sql_exception($updateStmt->error);
                 }
 
-                $passwordUpdated = $updateStmt->affected_rows === 1;
+                // Successful SQL execution for an existing member
+                $passwordUpdated = true;
+
             } catch (mysqli_sql_exception $exception) {
-                error_log('Password reset update failed: ' . $exception->getMessage());
+
+                error_log(
+                    'Password reset update failed: ' .
+                    $exception->getMessage()
+                );
+
                 $errorMessage = 'Unable to reset the password right now. Please try again.';
+
             } finally {
+
                 if ($updateStmt instanceof mysqli_stmt) {
                     $updateStmt->close();
                 }
+
             }
 
+            // 13. Successful password reset
             if ($passwordUpdated) {
+
+                // Remove used OTP and CSRF session data
                 unset(
                     $_SESSION['password_reset_otp'],
                     $_SESSION['password_reset_otp_last_sent_at'],
                     $_SESSION['password_reset_csrf']
                 );
-                session_regenerate_id(true);
-                $_SESSION['password_reset_success'] = 'Your password has been reset. Sign in with your new password.';
 
+                // Regenerate session ID
+                session_regenerate_id(true);
+
+                $_SESSION['password_reset_success'] =
+                    'Your password has been reset. Sign in with your new password.';
+
+                // Redirect to login page
                 header('Location: /G01_WAD_PROJECT/index.php?page=login');
                 exit();
+
             }
 
-            if ($errorMessage === '') {
-                error_log('Password reset update affected no member rows.');
-                $errorMessage = 'Unable to reset the password right now. Please try again.';
-            }
         }
+
     }
+
 }
 
 ?>
 
 <div class="signup-page">
+
     <form action="/G01_WAD_PROJECT/index.php?page=password_reset"
           method="POST"
           class="signup-form"
           id="passwordResetForm"
           novalidate>
+
         <div class="card signup-card">
+
             <div class="text-center mb-4">
                 <h1 class="signup-title">Reset Password</h1>
-                <p class="text-muted">Verify your email and choose a new password.</p>
+                <p class="text-muted">
+                    Verify your email and choose a new password.
+                </p>
             </div>
 
+            <!-- Display error message -->
             <?php if ($errorMessage !== ''): ?>
+
                 <div class="alert alert-danger" role="alert">
                     <?php echo htmlspecialchars($errorMessage); ?>
                 </div>
+
             <?php endif; ?>
 
+            <!-- CSRF Token -->
             <input type="hidden"
                    name="csrf_token"
                    id="passwordResetCsrf"
                    value="<?php echo htmlspecialchars($_SESSION['password_reset_csrf']); ?>">
 
+            <!-- Email Address -->
             <div class="mb-3">
-                <label for="resetEmail" class="form-label">Email Address</label>
+
+                <label for="resetEmail" class="form-label">
+                    Email Address
+                </label>
+
                 <div class="signup-email-row">
+
                     <input type="email"
                            class="form-control"
                            id="resetEmail"
@@ -156,17 +262,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            maxlength="50"
                            value="<?php echo htmlspecialchars($emailValue); ?>"
                            required>
+
                     <button type="button"
                             id="sendResetOtpBtn"
                             class="btn btn-primary signup-otp-btn">
                         Send code
                     </button>
+
                 </div>
-                <small id="resetOtpMessage" class="form-text" role="status"></small>
+
+                <small id="resetOtpMessage"
+                       class="form-text"
+                       role="status"></small>
+
             </div>
 
+            <!-- OTP -->
             <div class="mb-3">
-                <label for="resetOtp" class="form-label">Email verification code</label>
+
+                <label for="resetOtp" class="form-label">
+                    Email verification code
+                </label>
+
                 <input type="text"
                        class="form-control"
                        id="resetOtp"
@@ -176,37 +293,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        inputmode="numeric"
                        autocomplete="one-time-code"
                        required>
+
             </div>
 
+            <!-- New Password -->
             <div class="mb-3">
-                <label for="resetPassword" class="form-label">New Password</label>
+
+                <label for="resetPassword" class="form-label">
+                    New Password
+                </label>
+
                 <input type="password"
                        class="form-control"
                        id="resetPassword"
                        name="password"
-                       minlength="8"
+                       minlength="6"
+                       maxlength="8"
+                       aria-describedby="resetPasswordFeedback"
                        autocomplete="new-password"
                        required>
+
+                <small id="resetPasswordFeedback"
+                       class="validation-error"
+                       aria-live="polite"></small>
+
             </div>
 
+            <!-- Confirm Password -->
             <div class="mb-3">
-                <label for="confirmResetPassword" class="form-label">Confirm New Password</label>
+
+                <label for="confirmResetPassword" class="form-label">
+                    Confirm New Password
+                </label>
+
                 <input type="password"
                        class="form-control"
                        id="confirmResetPassword"
                        name="confirm_password"
-                       minlength="8"
+                       minlength="6"
+                       maxlength="8"
                        autocomplete="new-password"
                        required>
+
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">
+            <!-- Submit Button -->
+            <button type="submit"
+                    class="btn btn-primary w-100">
                 Reset Password
             </button>
 
             <p class="text-center mt-4 mb-0">
-                <a href="/G01_WAD_PROJECT/index.php?page=login">Back to login</a>
+                <a href="/G01_WAD_PROJECT/index.php?page=login">
+                    Back to login
+                </a>
             </p>
+
         </div>
+
     </form>
+
 </div>

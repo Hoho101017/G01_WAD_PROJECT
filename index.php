@@ -383,7 +383,7 @@ if ($userRole === 'admin') {
 
             <?php if ($page === 'password_reset'): ?>
 
-                <script src="/G01_WAD_PROJECT/assets/js/password_reset.js?v=1" defer></script>
+                <script src="/G01_WAD_PROJECT/assets/js/password_reset.js?v=2" defer></script>
 
             <?php endif; ?>
 
