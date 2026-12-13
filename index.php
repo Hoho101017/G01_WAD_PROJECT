@@ -297,7 +297,14 @@ if ($userRole === 'admin') {
             href="/G01_WAD_PROJECT/assets/css/sign_up.css?v=3">
 
     <?php endif; ?>
+    <!-- Booking Page CSS -->
+    <?php if ($page === 'booking'): ?>
 
+        <link rel="stylesheet"
+            href="/G01_WAD_PROJECT/assets/css/booking.css?v=1">
+
+    <?php endif; ?>
+    
     <!-- Login Page CSS -->
     <?php if ($page === 'login'): ?>
 
@@ -310,6 +317,8 @@ if ($userRole === 'admin') {
      <?php if (in_array($page, ['profile', 'edit_profile', 'change_password'], true)): ?>
         <link rel="stylesheet" href="assets/css/profile.css?v=2">
     <?php endif; ?>
+
+    
 
 </head>
 
@@ -379,6 +388,10 @@ if ($userRole === 'admin') {
             <script src="/G01_WAD_PROJECT/assets/js/sign_up.js?v=4" defer></script>
 
         <?php endif; ?>
+
+            <?php if ($page === 'booking'): ?>
+                <script src="assets/js/booking.js?v=<?php echo filemtime(__DIR__ . '/assets/js/booking.js'); ?>" defer></script>
+            <?php endif; ?>
 
             <?php if ($page === 'password_reset'): ?>
 

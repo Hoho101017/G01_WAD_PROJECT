@@ -513,7 +513,7 @@ $formAdditionalNotes = $_POST['additional_notes']
     <?php endif; ?>
 
     <!-- BOOKING FORM -->
-    <form method="POST" action="index.php?page=booking&service_id=<?php echo $selectedServiceId; ?>">
+    <form method="POST" id="bookingForm" novalidate action="index.php?page=booking&service_id=<?php echo $selectedServiceId; ?>">
 
         <div class="row g-4">
 
@@ -526,6 +526,7 @@ $formAdditionalNotes = $_POST['additional_notes']
                     <input type="text"
                            name="customer_name"
                            class="form-control"
+                           id="full_name"
                            value="<?php echo htmlspecialchars($formCustomerName); ?>"
                            placeholder="e.g. John Doe"
                            required>
@@ -537,6 +538,7 @@ $formAdditionalNotes = $_POST['additional_notes']
                     <input type="tel"
                            name="customer_phone"
                            class="form-control"
+                           id="phone"
                            value="<?php echo htmlspecialchars($formCustomerPhone); ?>"
                            placeholder="e.g. 0123456789"
                            required>
@@ -548,6 +550,7 @@ $formAdditionalNotes = $_POST['additional_notes']
                     <input type="email"
                            name="customer_email"
                            class="form-control"
+                           id="email"
                            placeholder="e.g. john@example.com"
                            value="<?php echo htmlspecialchars($formCustomerEmail); ?>"
                            required>
@@ -559,24 +562,28 @@ $formAdditionalNotes = $_POST['additional_notes']
                     <textarea name="service_address"
                               class="form-control"
                               rows="3"
+                              id="address"
                               placeholder="e.g. No. 123, Jalan ABC, 12345, Kuching, Sarawak"
                               required><?php echo htmlspecialchars($formServiceAddress); ?></textarea>
                 </div>
 
+              
                 <!-- SERVICE TYPE -->
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Service Type *</label>
-                    <input type="text"
-                           class="form-control"
-                           value="<?php echo htmlspecialchars($selectedServiceName); ?>"
-                           readonly>
+
+                    <label class="form-label fw-semibold">
+                        Service Type *
+                    </label>
+
+                    <div class="form-control bg-light">
+                        <?php echo htmlspecialchars($selectedServiceName); ?>
+                    </div>
 
                     <input type="hidden"
-                           name="service_id"
-                           value="<?php echo htmlspecialchars((string) $selectedServiceId); ?>">
-                </div>
+                        name="service_id"
+                        value="<?php echo htmlspecialchars((string)$selectedServiceId); ?>">
 
-            </div>
+                </div>
 
             <!-- RIGHT COLUMN -->
             <div class="col-md-6">
