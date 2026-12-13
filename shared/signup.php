@@ -241,14 +241,25 @@ if (!empty($errors)) {
                 $customerId = 'C' . strtoupper(bin2hex(random_bytes(6)));
 
                 
+               
                 // INSERT CUSTOMER INTO DATABASE
-                
+
                 $insertStmt = null;
+                $cartStmt = null;
                 $registrationSaved = false;
+                $transactionStarted = false;
+
                 $genderValue = $gender !== '' ? $gender : null;
                 $dobValue = $dob !== '' ? $dob : null;
 
                 try {
+
+                    // Start database transaction
+                    // Both customer registration and cart transfer must succeed
+                    $conn->begin_transaction();
+                    $transactionStarted = true;
+
+                    // Insert new registered member
                     $insertStmt = $conn->prepare(
                         "INSERT INTO registered_member
                         (
@@ -282,27 +293,132 @@ if (!empty($errors)) {
                         throw new mysqli_sql_exception($insertStmt->error);
                     }
 
+                    $insertStmt->close();
+                    $insertStmt = null;
+
+
+                    // TRANSFER PUBLIC USER CART TO MEMBER CART
+
+                    // Retrieve existing guest cart records
+                    $guestCart = $_SESSION['booking_cart'] ?? [];
+
+                    // Only transfer if the guest cart contains records
+                    if (!empty($guestCart)) {
+
+                        // Prepare SQL statement to insert cart records
+                        $cartStmt = $conn->prepare(
+                            "INSERT INTO member_cart
+                            (
+                                CUSTOMER_ID,
+                                SERVICE_ID,
+                                TEMP_SERVICE_DATE,
+                                TEMP_SERVICE_TIME,
+                                TEMP_SERVICE_ADDRESS,
+                                TEMP_ADDITIONAL_NOTES
+                            )
+                            VALUES (?, ?, ?, ?, ?, ?)"
+                        );
+
+                        if (!$cartStmt) {
+                            throw new mysqli_sql_exception($conn->error);
+                        }
+
+                        // Transfer each guest booking into member_cart
+                        foreach ($guestCart as $bookingData) {
+
+                            $serviceId = (int) ($bookingData['service_id'] ?? 0);
+                            $serviceDate = $bookingData['service_date'] ?? '';
+                            $serviceTime = $bookingData['service_time'] ?? '';
+                            $serviceAddress = $bookingData['service_address'] ?? '';
+                            $additionalNotes = $bookingData['additional_notes'] ?? '';
+
+                            // Validate guest booking information
+                            if (
+                                $serviceId <= 0 ||
+                                $serviceDate === '' ||
+                                $serviceTime === '' ||
+                                $serviceAddress === ''
+                            ) {
+                                throw new mysqli_sql_exception(
+                                    "Invalid guest cart booking information."
+                                );
+                            }
+
+                            // Insert booking under the newly generated CUSTOMER_ID
+                            if (!$cartStmt->bind_param(
+                                "sissss",
+                                $customerId,
+                                $serviceId,
+                                $serviceDate,
+                                $serviceTime,
+                                $serviceAddress,
+                                $additionalNotes
+                            ) || !$cartStmt->execute()) {
+
+                                throw new mysqli_sql_exception($cartStmt->error);
+                            }
+                        }
+
+                        $cartStmt->close();
+                        $cartStmt = null;
+                    }
+
+                    // Commit registration and cart transfer together
+                    $conn->commit();
+                    $transactionStarted = false;
+
                     $registrationSaved = true;
+
                 } catch (mysqli_sql_exception $exception) {
-                    error_log('Signup insert failed: ' . $exception->getMessage());
-                    $errorMessage = "Unable to create your account due to a database error. Please try again.";
+
+                    // Roll back all database changes if anything fails
+                    if ($transactionStarted) {
+                        $conn->rollback();
+                    }
+
+                    error_log(
+                        'Signup or guest cart transfer failed: ' .
+                        $exception->getMessage()
+                    );
+
+                    $errorMessage = "Unable to create your account or transfer your cart due to a database error. Please try again.";
+
                 } finally {
+
                     if ($insertStmt instanceof mysqli_stmt) {
                         $insertStmt->close();
                     }
+
+                    if ($cartStmt instanceof mysqli_stmt) {
+                        $cartStmt->close();
+                    }
                 }
 
+
+                // REGISTRATION SUCCESSFUL
+
                 if ($registrationSaved) {
+
+                    // Clear guest cart only after successful database transfer
                     unset(
+                        $_SESSION['booking_cart'],
+                        $_SESSION['cart_quantities'],
                         $_SESSION['signup_otp'],
                         $_SESSION['signup_otp_last_sent_at']
                     );
-                    $_SESSION['signup_csrf'] = bin2hex(random_bytes(32));
-                    $_SESSION['signup_success'] = "Your account has been created successfully. Please log in.";
 
-                    header("Location: /G01_WAD_PROJECT/index.php?page=login");
+                    // Generate a new CSRF token
+                    $_SESSION['signup_csrf'] = bin2hex(random_bytes(32));
+
+                    // Display successful registration message
+                    $_SESSION['signup_success'] =
+                        "Your account has been created successfully. Please log in.";
+
+                    // Redirect to login page
+                    header("Location: index.php?page=login");
                     exit();
                 }
+
 
             }
         }
