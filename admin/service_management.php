@@ -11,6 +11,7 @@ if (empty($_SESSION['admin_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
 }
 
 require_once __DIR__ . '/../includes/db_connect.php';
+$dashboardRoute= 'dashboard';
 
 if (empty($_SESSION['service_management_csrf'])) {
     // Reuse this token across the add, update, and delete forms.
@@ -642,7 +643,7 @@ $escapeHtml = static function ($value) {
 <!-- Main services table and row actions -->
 <div class="table-responsive">
     <table class="table table-bordered align-middle service-management-table">
-        <thead class="table-light">
+        <thead>
             <tr class="text-center">
                 <th scope="col">Service ID</th>
                 <th scope="col">Service</th>
@@ -713,6 +714,10 @@ $escapeHtml = static function ($value) {
             <?php endif; ?>
         </tbody>
     </table>
+    <!-- Back to dashboard -->
+    <div class="mt-4">
+        <a href="index.php?page=<?= $escapeHtml($dashboardRoute) ?>" class="btn-secondary-rounded">Back to Dashboard</a>
+    </div>
 </div>
 
 <!-- One details modal and one price-update modal per service. -->
