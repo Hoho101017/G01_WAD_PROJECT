@@ -192,8 +192,6 @@ if ($result) {
 
                                 </button>
 
-                                <!-- Book Button -->
-
 				                <!-- Book Button -->
                                 <a href="index.php?page=booking&service_id=<?php echo urlencode((string)$service['id']); ?>&new_booking=1"
                                 class="btn btn-primary btn-sm w-100">
