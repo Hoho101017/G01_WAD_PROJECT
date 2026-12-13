@@ -171,6 +171,46 @@ if (
         return $exists;
     };
 
+    $submittedWorkerIds = static function () use ($recordExists, $redirectWithMessage) {
+        if (array_key_exists('worker_ids', $_POST)) {
+            if (!is_array($_POST['worker_ids'])) {
+                $redirectWithMessage('Select valid workers.');
+            }
+
+            $workerIds = [];
+            foreach ($_POST['worker_ids'] as $workerId) {
+                if (!is_string($workerId) && !is_int($workerId)) {
+                    $redirectWithMessage('Select valid workers.');
+                }
+
+                $workerId = trim((string)$workerId);
+                if ($workerId === '') {
+                    $redirectWithMessage('Select valid workers.');
+                }
+                $workerIds[] = $workerId;
+            }
+        } else {
+            $workerId = $_POST['worker_id'] ?? '';
+            if (!is_string($workerId) && !is_int($workerId)) {
+                $redirectWithMessage('Select a valid worker.');
+            }
+
+            $workerId = trim((string)$workerId);
+            $workerIds = $workerId === '' ? [] : [$workerId];
+        }
+
+        if (count($workerIds) !== count(array_unique($workerIds, SORT_STRING))) {
+            $redirectWithMessage('Select each worker only once.');
+        }
+        foreach ($workerIds as $workerId) {
+            if (!$recordExists('worker', 'WORKER_ID', $workerId)) {
+                $redirectWithMessage('Select valid workers.');
+            }
+        }
+
+        return $workerIds;
+    };
+
     try {
         if ($action === 'add') {
             $customerId = trim((string)($_POST['customer_id'] ?? ''));
@@ -182,7 +222,7 @@ if (
             $serviceTime = (string)($_POST['service_time'] ?? '');
             $serviceAddress = trim((string)($_POST['service_address'] ?? ''));
             $additionalNotes = trim((string)($_POST['additional_notes'] ?? ''));
-            $workerId = trim((string)($_POST['worker_id'] ?? ''));
+            $workerIds = $submittedWorkerIds();
 
             if ($customerId === '' || !$recordExists('registered_member', 'CUSTOMER_ID', $customerId)) {
                 $redirectWithMessage('Select a valid customer.');
@@ -193,6 +233,26 @@ if (
                 || !$recordExists('cleaning_service', 'SERVICE_ID', $serviceId)
             ) {
                 $redirectWithMessage('Select a valid service.');
+            }
+            $serviceTypeStatement = $conn->prepare(
+                'SELECT SERVICE_TYPE FROM cleaning_service WHERE SERVICE_ID = ?'
+            );
+            $serviceTypeStatement->bind_param('i', $serviceId);
+            $serviceTypeStatement->execute();
+            $bookingServiceType = null;
+            $serviceTypeStatement->bind_result($bookingServiceType);
+            $serviceExists = $serviceTypeStatement->fetch();
+            $serviceTypeStatement->close();
+            if (!$serviceExists) {
+                $redirectWithMessage('Select a valid service.');
+            }
+            $requiredWorkerCount = $bookingServiceType === 'M' ? 3 : 1;
+            if (count($workerIds) !== $requiredWorkerCount) {
+                $redirectWithMessage(
+                    $bookingServiceType === 'M'
+                        ? 'Move-in/Move-out Cleaning requires 3 workers.'
+                        : 'Select a worker for this job.'
+                );
             }
             if (!$validDate($serviceDate) || $serviceDate < date('Y-m-d')) {
                 $redirectWithMessage('Select a valid service date that is today or later.');
@@ -215,10 +275,6 @@ if (
             ) {
                 $redirectWithMessage('Additional notes must be 200 characters or fewer.');
             }
-            if ($workerId === '' || !$recordExists('worker', 'WORKER_ID', $workerId)) {
-                $redirectWithMessage('Select a valid worker.');
-            }
-
             $conn->begin_transaction();
             $transactionStarted = true;
 
@@ -258,8 +314,10 @@ if (
                 'INSERT INTO assignment (BOOKING_ID, WORKER_ID, ASSIGNMENT_WAGE)
                  VALUES (?, ?, NULL)'
             );
-            $insertAssignment->bind_param('is', $nextBookingId, $workerId);
-            $insertAssignment->execute();
+            foreach ($workerIds as $workerId) {
+                $insertAssignment->bind_param('is', $nextBookingId, $workerId);
+                $insertAssignment->execute();
+            }
             $insertAssignment->close();
 
             $conn->commit();
@@ -279,7 +337,7 @@ if (
             $serviceTime = (string)($_POST['service_time'] ?? '');
             $serviceAddress = trim((string)($_POST['service_address'] ?? ''));
             $additionalNotes = trim((string)($_POST['additional_notes'] ?? ''));
-            $workerId = trim((string)($_POST['worker_id'] ?? ''));
+            $workerIds = $submittedWorkerIds();
 
             if (!$validDate($serviceDate) || $serviceDate < date('Y-m-d')) {
                 $redirectWithMessage('Select a valid service date that is today or later.');
@@ -302,19 +360,15 @@ if (
             ) {
                 $redirectWithMessage('Additional notes must be 200 characters or fewer.');
             }
-            if (
-                $workerId !== ''
-                && !$recordExists('worker', 'WORKER_ID', $workerId)
-            ) {
-                $redirectWithMessage('Select a valid worker or choose Unassigned.');
-            }
-
             $conn->begin_transaction();
             $transactionStarted = true;
 
             $bookingCheck = $conn->prepare(
-                'SELECT BOOKING_STATUS, SERVICE_DATE, SERVICE_TIME
-                 FROM booking
+                'SELECT b.BOOKING_STATUS, b.SERVICE_DATE, b.SERVICE_TIME,
+                        cs.SERVICE_TYPE
+                 FROM booking AS b
+                 INNER JOIN cleaning_service AS cs
+                     ON cs.SERVICE_ID = b.SERVICE_ID
                  WHERE BOOKING_ID = ?
                  FOR UPDATE'
             );
@@ -323,10 +377,12 @@ if (
             $existingBookingStatus = null;
             $existingServiceDate = null;
             $existingServiceTime = null;
+            $existingServiceType = null;
             $bookingCheck->bind_result(
                 $existingBookingStatus,
                 $existingServiceDate,
-                $existingServiceTime
+                $existingServiceTime,
+                $existingServiceType
             );
             $bookingExists = $bookingCheck->fetch();
             $bookingCheck->close();
@@ -335,6 +391,19 @@ if (
                 $conn->rollback();
                 $transactionStarted = false;
                 $redirectWithMessage('That booking no longer exists.');
+            }
+            $requiredWorkerCount = $existingServiceType === 'M' ? 3 : null;
+            if (
+                ($requiredWorkerCount !== null && count($workerIds) !== $requiredWorkerCount)
+                || ($requiredWorkerCount === null && count($workerIds) > 1)
+            ) {
+                $conn->rollback();
+                $transactionStarted = false;
+                $redirectWithMessage(
+                    $requiredWorkerCount === 3
+                        ? 'Move-in/Move-out Cleaning requires 3 workers.'
+                        : 'Select a worker for this job.'
+                );
             }
             if ($existingBookingStatus === 'cancelled') {
                 $conn->rollback();
@@ -371,13 +440,15 @@ if (
             $deleteAssignments->execute();
             $deleteAssignments->close();
 
-            if ($workerId !== '') {
+            if (!empty($workerIds)) {
                 $insertAssignment = $conn->prepare(
                     'INSERT INTO assignment (BOOKING_ID, WORKER_ID, ASSIGNMENT_WAGE)
                      VALUES (?, ?, NULL)'
                 );
-                $insertAssignment->bind_param('is', $bookingId, $workerId);
-                $insertAssignment->execute();
+                foreach ($workerIds as $workerId) {
+                    $insertAssignment->bind_param('is', $bookingId, $workerId);
+                    $insertAssignment->execute();
+                }
                 $insertAssignment->close();
             }
 
@@ -645,7 +716,8 @@ $bookingsQuery = "
         b.SERVICE_ADDRESS,
         b.ADDITIONAL_NOTES,
         assigned_workers.ASSIGNED_WORKERS,
-        assigned_workers.ASSIGNED_WORKER_ID
+        assigned_workers.ASSIGNED_WORKER_ID,
+        assigned_workers.ASSIGNED_WORKER_IDS
     FROM booking AS b
     LEFT JOIN registered_member AS rm
         ON b.CUSTOMER_ID = rm.CUSTOMER_ID
@@ -656,7 +728,9 @@ $bookingsQuery = "
             a.BOOKING_ID,
             GROUP_CONCAT(w.WORKER_NAME ORDER BY w.WORKER_NAME SEPARATOR ', ')
                 AS ASSIGNED_WORKERS,
-            MIN(a.WORKER_ID) AS ASSIGNED_WORKER_ID
+            MIN(a.WORKER_ID) AS ASSIGNED_WORKER_ID,
+            GROUP_CONCAT(a.WORKER_ID ORDER BY a.WORKER_ID SEPARATOR ',')
+                AS ASSIGNED_WORKER_IDS
         FROM assignment AS a
         LEFT JOIN worker AS w
             ON a.WORKER_ID = w.WORKER_ID
@@ -1018,30 +1092,74 @@ $timeSlots = [
                                     maxlength="200"
                                     rows="3"><?php echo $escapeHtml($booking['ADDITIONAL_NOTES'] ?? ''); ?></textarea>
                             </div>
-                            <div class="mb-3">
-                                <label
-                                    class="form-label"
-                                    for="editWorker<?php echo $bookingId; ?>">
-                                    Assigned Worker
-                                </label>
-                                <select
-                                    class="form-select"
-                                    id="editWorker<?php echo $bookingId; ?>"
-                                    name="worker_id">
-                                    <option value="">Unassigned</option>
-                                    <?php foreach ($workers as $worker): ?>
-                                        <option
-                                            value="<?php echo $escapeHtml($worker['WORKER_ID']); ?>"
-                                            <?php echo ($booking['ASSIGNED_WORKER_ID'] ?? '') === $worker['WORKER_ID'] ? 'selected' : ''; ?>>
-                                            <?php echo $escapeHtml($worker['WORKER_NAME']); ?>
-                                            (<?php echo $escapeHtml($worker['WORKER_ID']); ?>)
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <div class="form-text">
-                                    Saving replaces any existing worker assignments with this selection.
+                            <?php if (($booking['SERVICE_TYPE'] ?? '') === 'M'): ?>
+                                <?php
+                                $assignedWorkerIds = array_map(
+                                    'strval',
+                                    array_filter(
+                                        explode(',', (string)($booking['ASSIGNED_WORKER_IDS'] ?? '')),
+                                        static function ($workerId) {
+                                            return $workerId !== '';
+                                        }
+                                    )
+                                );
+                                ?>
+                                <div class="mb-3">
+                                    <label
+                                        class="form-label"
+                                        for="editWorkers<?php echo $bookingId; ?>">
+                                        Assigned Workers (select exactly 3)
+                                    </label>
+                                    <select
+                                        class="form-select"
+                                        id="editWorkers<?php echo $bookingId; ?>"
+                                        name="worker_ids[]"
+                                        multiple
+                                        size="6"
+                                        required>
+                                        <?php foreach ($workers as $worker): ?>
+                                            <option
+                                                value="<?php echo $escapeHtml($worker['WORKER_ID']); ?>"
+                                                <?php echo in_array(
+                                                    (string)$worker['WORKER_ID'],
+                                                    $assignedWorkerIds,
+                                                    true
+                                                ) ? 'selected' : ''; ?>>
+                                                <?php echo $escapeHtml($worker['WORKER_NAME']); ?>
+                                                (<?php echo $escapeHtml($worker['WORKER_ID']); ?>)
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <div class="form-text">
+                                        Saving replaces existing assignments. Choose exactly 3 different workers.
+                                    </div>
                                 </div>
-                            </div>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <label
+                                        class="form-label"
+                                        for="editWorker<?php echo $bookingId; ?>">
+                                        Assigned Worker
+                                    </label>
+                                    <select
+                                        class="form-select"
+                                        id="editWorker<?php echo $bookingId; ?>"
+                                        name="worker_id">
+                                        <option value="">Unassigned</option>
+                                        <?php foreach ($workers as $worker): ?>
+                                            <option
+                                                value="<?php echo $escapeHtml($worker['WORKER_ID']); ?>"
+                                                <?php echo ($booking['ASSIGNED_WORKER_ID'] ?? '') === $worker['WORKER_ID'] ? 'selected' : ''; ?>>
+                                                <?php echo $escapeHtml($worker['WORKER_NAME']); ?>
+                                                (<?php echo $escapeHtml($worker['WORKER_ID']); ?>)
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <div class="form-text">
+                                        Saving replaces any existing worker assignments with this selection.
+                                    </div>
+                                </div>
+                            <?php endif; ?>
                         </div>
                         <div class="modal-footer">
                             <button
@@ -1172,7 +1290,9 @@ $timeSlots = [
                                 $serviceType = $service['SERVICE_TYPE'] ?? '';
                                 $serviceLabel = $serviceNames[$serviceType] ?? $serviceType;
                                 ?>
-                                <option value="<?php echo $escapeHtml($service['SERVICE_ID']); ?>">
+                                <option
+                                    value="<?php echo $escapeHtml($service['SERVICE_ID']); ?>"
+                                    data-service-type="<?php echo $escapeHtml($serviceType); ?>">
                                     <?php echo $escapeHtml($serviceLabel); ?>
                                     (ID: <?php echo $escapeHtml($service['SERVICE_ID']); ?>)
                                 </option>
@@ -1223,7 +1343,7 @@ $timeSlots = [
                             maxlength="200"
                             rows="3"></textarea>
                     </div>
-                    <div class="mb-3">
+                    <div class="mb-3" id="addSingleWorkerGroup">
                         <label class="form-label" for="addWorker">Assigned Worker</label>
                         <select
                             class="form-select"
@@ -1238,6 +1358,26 @@ $timeSlots = [
                                 </option>
                             <?php endforeach; ?>
                         </select>
+                    </div>
+                    <div class="mb-3" id="addMoveWorkerGroup" hidden>
+                        <label class="form-label" for="addWorkers">
+                            Assigned Workers (select exactly 3)
+                        </label>
+                        <select
+                            class="form-select"
+                            id="addWorkers"
+                            name="worker_ids[]"
+                            multiple
+                            size="6"
+                            disabled>
+                            <?php foreach ($workers as $worker): ?>
+                                <option value="<?php echo $escapeHtml($worker['WORKER_ID']); ?>">
+                                    <?php echo $escapeHtml($worker['WORKER_NAME']); ?>
+                                    (<?php echo $escapeHtml($worker['WORKER_ID']); ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="form-text">Please select 3 workers</div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -1254,4 +1394,40 @@ $timeSlots = [
             </form>
         </div>
     </div>
+
+    <script>
+        (function () {
+            const serviceSelect = document.getElementById('addService');
+            const singleWorkerGroup = document.getElementById('addSingleWorkerGroup');
+            const singleWorkerSelect = document.getElementById('addWorker');
+            const moveWorkerGroup = document.getElementById('addMoveWorkerGroup');
+            const moveWorkerSelect = document.getElementById('addWorkers');
+
+            if (
+                !serviceSelect
+                || !singleWorkerGroup
+                || !singleWorkerSelect
+                || !moveWorkerGroup
+                || !moveWorkerSelect
+            ) {
+                return;
+            }
+
+            const updateWorkerFields = function () {
+                const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
+                const isMoveInOut = selectedOption
+                    && selectedOption.dataset.serviceType === 'M';
+
+                singleWorkerGroup.hidden = Boolean(isMoveInOut);
+                singleWorkerSelect.disabled = Boolean(isMoveInOut);
+                singleWorkerSelect.required = !isMoveInOut;
+                moveWorkerGroup.hidden = !isMoveInOut;
+                moveWorkerSelect.disabled = !isMoveInOut;
+                moveWorkerSelect.required = Boolean(isMoveInOut);
+            };
+
+            serviceSelect.addEventListener('change', updateWorkerFields);
+            updateWorkerFields();
+        })();
+    </script>
 </div>
