@@ -1,0 +1,61 @@
+/* Login Page Only */
+.login-main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+    padding: 40px 20px;
+}
+
+/*Email*/
+.email-otp-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+.email-otp-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.btn-send-otp {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 0 15px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-send-otp:hover {
+    background-color: var(--dark-blue);
+}
+
+.loginTitle {
+    font-size: 2rem;
+    font-weight: bold;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.loginCard {
+    width: 100%;
+    max-width: 400px;
+    margin: 20px auto;
+    box-sizing: border-box;
+}
+
+.loginCard label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.loginCard input[type="email"],
+.loginCard input[type="password"] {
+    width: 100%;
+    margin-bottom: 18px;
+    box-sizing: border-box;
+}

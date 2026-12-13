@@ -11,7 +11,6 @@
 
 .center-justification {
     text-align: center;
-
 }
 
 /* Promotional Banner */
@@ -23,12 +22,25 @@
 }
 
 /* General Styling */
+html,
 body {
     background-color: var(--background-color);
     color: var(--text-color);
     margin: 0;
     width: 100%;
 
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+
+}
+
+main {
+    flex: 1;
+    padding: 40px 20px;
 }
 
 /* Buttons */
@@ -65,6 +77,62 @@ body {
 
 }
 
+.service-management-table .btn-secondary-rounded {
+    margin: 0;
+}
+
+.service-management-table .btn-secondary-rounded:disabled {
+    color: var(--secondary-color);
+    background-color: var(--light-blue);
+    border: 1px solid var(--primary-color);
+    cursor: not-allowed;
+    opacity: 1;
+    box-shadow: none;
+}
+
+.booking-profile-picture {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #BAE6FD;
+}
+
+.floating-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: var(--secondary-color);
+    color: #ffffff;
+    border: none;
+    font-size: 28px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.floating-btn:hover {
+    background-color: var(--primary-color);
+    transform: translateY(-2px);
+}
+
+.floating-btn:active {
+    transform: translateY(0);
+}
+
+.floating-btn img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
 
 /* Headings */
 h1,
@@ -83,7 +151,7 @@ h5 {
     border-radius: 12px;
 
     width: 100%;
-    max-width: 400px;
+    max-width: 400px auto;
     padding: 25px;
     margin: 20px auto;
 }
@@ -175,17 +243,17 @@ h5 {
 /* WHATSAPP BUTTON STYLING */
 .whatsapp-float {
     display: flex !important;
-    width: 50px !important;
-    height: 50px !important;
-    margin: 20px 0 15px auto;
+    width: 80px !important;
+    height: 80px !important;
+    margin: 5px 0 10px auto;
     justify-content: center;
     align-items: center;
 }
 
 .whatsapp-float img {
-    width: 50px !important;
-    height: 50px !important;
-    max-width: 50px !important;
+    width: 80px !important;
+    height: 80px !important;
+    max-width: 80px !important;
     object-fit: contain;
     display: block;
 }
@@ -202,39 +270,51 @@ h5 {
 
     box-sizing: border-box;
 
+}
 
-    .container {
-        width: 100%;
-        padding: 20px;
-        margin: 0 auto;
-        max-width: 1200px;
+.container {
+    width: 100%;
+    padding: 20px;
+    margin: 0 auto;
+    max-width: 1200px;
 
-    }
+}
 
+.service-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
     .service-container {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 20px;
+        grid-template-columns: 1fr;
     }
+}
 
-    @media (max-width: 768px) {
-        .service-container {
-            grid-template-columns: 1fr;
-        }
-    }
+.button {
+    display: inline-block;
+    background-color: #0284C7;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 16px;
+    cursor: pointer;
+}
 
-    .button {
-        display: inline-block;
-        background-color: #0284C7;
-        color: white;
-        padding: 12px 24px;
-        border-radius: 8px;
-        text-decoration: none;
-        font-size: 16px;
-        cursor: pointer;
-    }
+.button:hover {
+    background-color: #075985;
+}
 
-    .button:hover {
-        background-color: #075985;
-    }
+/* Service Management Table*/
+.service-management-table thead {
+    --bs-table-bg: var(--secondary-color);
+}
+
+.service-management-table thead th {
+    background-color: var(--light-blue);
+    color: var(--dark-blue);
+    font-weight: 700;
+    border-color: #BAE6FD;
 }

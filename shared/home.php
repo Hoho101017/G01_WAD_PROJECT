@@ -402,7 +402,7 @@
     <!-- HOUSEKEEPING SERVICES -->
     <section class="home-section">
 
-        <h2>Our Housekeeping Services</h2>
+        <h2 class="my-4">Our Housekeeping Services</h2>
 
         <p class="home-description">
             Find the right cleaning service for your home.
@@ -465,7 +465,7 @@
     <!-- ABOUT US -->
     <section class="home-section" id="about-us">
 
-        <h2>About Us</h2>
+        <h2 class="my-4">About Us</h2>
 
         <p class="home-description">
             Get to know more about Madam Housekeeping Company.
@@ -524,7 +524,7 @@
     <!-- CUSTOMER FEEDBACK -->
     <section class="home-section">
 
-        <h2>Customer Feedback</h2>
+        <h2 class="my-4">Customer Feedback</h2>
 
         <p class="home-description">
             See what our customers say about our services.

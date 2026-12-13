@@ -7,7 +7,7 @@ $role = $_SESSION['role'] ?? 'public';
 ?>
 
 <nav class="navbar navbar-expand-lg navbar-dark main-navbar">
-    <div class="container">
+    <div class="container-fluid">
 
         <a class="navbar-brand fw-bold" href="index.php?page=home">
             Madam Housekeeping Company
@@ -41,7 +41,7 @@ $role = $_SESSION['role'] ?? 'public';
                     Order History
                 </a>
 
-                <a class="nav-link" href="logout.php">
+                <a class="nav-link" onclick="return confirm('Are you sure you want to log out?');"  href="/G01_WAD_PROJECT/shared/logout.php">
                     Logout
                 </a>
 

@@ -8,6 +8,29 @@ for (let i = 0; i < label_piechart.length; i++) {
     else if (label_piechart[i] === "M") label_piechart[i] = "Move In/Out Cleaning";
 }
 
+const serviceTypeColors = [
+    'rgb(99, 237, 255)',
+    'rgb(102, 145, 16)',
+    'rgb(249, 85, 112)',
+    'rgb(206, 108, 204)',
+    'rgb(232, 228, 124)',
+    'rgb(113, 120, 200)'
+];
+
+function getServiceTypeColor(label, index) {
+    if (index < serviceTypeColors.length) {
+        return serviceTypeColors[index];
+    }
+
+    let hash = 0;
+    for (let i = 0; i < label.length; i++) {
+        hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+    }
+
+    return `hsl(${hash % 360}, 65%, 55%)`;
+}
+
+const serviceTypeBackgroundColors = label_piechart.map(getServiceTypeColor);
 
 const bookingsByServicechart = new Chart(
     document.getElementById('chartBookingsByService'),
@@ -18,11 +41,7 @@ const bookingsByServicechart = new Chart(
             datasets: [{
                 label: 'Bookings by Service Type',
                 data: count_bookings_by_service,
-                backgroundColor: [
-                    'rgb(99, 237, 255)',
-                    'rgb(102, 145, 16)',
-                    'rgb(249, 85, 112)'
-                ],
+                backgroundColor: serviceTypeBackgroundColors,
                 hoverOffset: 4
             }]
         },

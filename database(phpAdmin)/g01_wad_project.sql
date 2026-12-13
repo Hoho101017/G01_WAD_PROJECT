@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 09, 2026 at 03:42 PM
+-- Generation Time: Dec 12, 2026 at 06:46 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `g01_wad_project`
+-- Database: `if0_43680641_g01_wad_project`
 --
 
 -- --------------------------------------------------------
@@ -38,7 +38,7 @@ CREATE TABLE `administrator` (
 --
 
 INSERT INTO `administrator` (`ADMIN_ID`, `ADMIN_PASSWORD`, `ADMIN_USERNAME`) VALUES
-('104788@siswa.unimas.my', '$2y$10$Ys85dpS829SuoqnDJtcsYOqTM6TapgEq9k/EXFlmovoBCV0316ley', 'Yun');
+('104788@siswa.unimas.my', '$2a$12$vhIyAp5/qhBcaVrHa/alSeF1CD/I42agGjcwjNcurMnIGC48BfdnO', 'Yun');
 
 -- --------------------------------------------------------
 
@@ -62,6 +62,8 @@ CREATE TABLE `booking` (
   `BOOKING_ID` int(11) NOT NULL,
   `CUSTOMER_ID` varchar(20) DEFAULT NULL,
   `SERVICE_ID` int(11) DEFAULT NULL,
+  `PAYMENT_ID` int(11) NOT NULL,
+  `BOOKING_STATUS` enum('confirmed','cancelled','completed') NOT NULL DEFAULT 'confirmed',
   `BOOKING_DATE` date DEFAULT NULL,
   `SERVICE_DATE` date DEFAULT NULL,
   `SERVICE_TIME` enum('0800-1200','1300-1700') DEFAULT NULL,
@@ -69,30 +71,17 @@ CREATE TABLE `booking` (
   `ADDITIONAL_NOTES` varchar(200) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- --------------------------------------------------------
 --
 -- Dumping data for table `booking`
 --
 
-INSERT INTO `booking`
-    (`BOOKING_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `BOOKING_DATE`, `SERVICE_DATE`,
-     `SERVICE_TIME`, `SERVICE_ADDRESS`, `ADDITIONAL_NOTES`)
-VALUES
-    (910001, '1', 1001, DATE_SUB(CURDATE(), INTERVAL 6 DAY), DATE_SUB(CURDATE(), INTERVAL 5 DAY), '0800-1200', 'Address 1', 'Dashboard chart sample'),
-    (910002, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 6 DAY), DATE_SUB(CURDATE(), INTERVAL 5 DAY), '1300-1700', 'Address 2', 'Dashboard chart sample'),
-    (910003, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 5 DAY), DATE_SUB(CURDATE(), INTERVAL 4 DAY), '0800-1200', 'Address 3', 'Dashboard chart sample'),
-    (910004, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '1300-1700', 'Address 4', 'Dashboard chart sample'),
-    (910005, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '0800-1200', 'Address 5', 'Dashboard chart sample'),
-    (910006, '2', 1001, DATE_SUB(CURDATE(), INTERVAL 4 DAY), DATE_SUB(CURDATE(), INTERVAL 3 DAY), '1300-1700', 'Address 6', 'Dashboard chart sample'),
-    (910007, '1', 1003, DATE_SUB(CURDATE(), INTERVAL 3 DAY), DATE_SUB(CURDATE(), INTERVAL 2 DAY), '0800-1200', 'Address 7', 'Dashboard chart sample'),
-    (910008, '2', 1002, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_SUB(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 8', 'Dashboard chart sample'),
-    (910009, '1', 1001, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_SUB(CURDATE(), INTERVAL 1 DAY), '0800-1200', 'Address 9', 'Dashboard chart sample'),
-    (910010, '2', 1003, DATE_SUB(CURDATE(), INTERVAL 1 DAY), CURDATE(), '1300-1700', 'Address 10', 'Dashboard chart sample'),
-    (910011, '1', 1002, DATE_SUB(CURDATE(), INTERVAL 1 DAY), CURDATE(), '0800-1200', 'Address 11', 'Dashboard chart sample'),
-    (910012, '2', 1001, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 12', 'Dashboard chart sample'),
-    (910013, '1', 1003, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '0800-1200', 'Address 13', 'Dashboard chart sample'),
-    (910014, '2', 1001, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 DAY), '1300-1700', 'Address 14', 'Dashboard chart sample')
-ON DUPLICATE KEY UPDATE `BOOKING_ID` = `BOOKING_ID`;
+INSERT INTO `booking` (`BOOKING_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `PAYMENT_ID`, `BOOKING_STATUS`, `BOOKING_DATE`, `SERVICE_DATE`, `SERVICE_TIME`, `SERVICE_ADDRESS`, `ADDITIONAL_NOTES`) VALUES
+(1, '1', 1002, 1, 'confirmed', '2026-12-10', '2026-12-22', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', ''),
+(2, '1', 1003, 1, 'confirmed', '2026-12-10', '2026-12-14', '1300-1700', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'Service until 4PM'),
+(3, '1', 1003, 2, 'confirmed', '2026-12-11', '2026-12-25', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', ''),
+(4, '1', 1001, 3, 'confirmed', '2026-12-11', '2026-12-16', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'Please ring the doorbell upon arrival');
+
+-- --------------------------------------------------------
 
 --
 -- Table structure for table `cleaning_service`
@@ -135,6 +124,31 @@ INSERT INTO `deep_cleaning` (`SERVICE_ID`, `INTENSITY_LEVEL`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `member_cart`
+--
+
+CREATE TABLE `member_cart` (
+  `ITEM_ID` int(11) NOT NULL,
+  `CUSTOMER_ID` varchar(20) NOT NULL,
+  `SERVICE_ID` int(11) NOT NULL,
+  `TEMP_SERVICE_DATE` date NOT NULL,
+  `TEMP_SERVICE_TIME` enum('0800-1200','1300-1700') NOT NULL,
+  `TEMP_SERVICE_ADDRESS` varchar(100) NOT NULL,
+  `TEMP_ADDITIONAL_NOTES` varchar(200) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `member_cart`
+--
+
+INSERT INTO `member_cart` (`ITEM_ID`, `CUSTOMER_ID`, `SERVICE_ID`, `TEMP_SERVICE_DATE`, `TEMP_SERVICE_TIME`, `TEMP_SERVICE_ADDRESS`, `TEMP_ADDITIONAL_NOTES`) VALUES
+(16, '1', 1002, '2026-12-24', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'No cleaning tools provided'),
+(17, '1', 1002, '2026-12-31', '0800-1200', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', 'No cleaning tools provided'),
+(18, '1', 1001, '2026-12-15', '1300-1700', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', '');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `member_profile_image`
 --
 
@@ -144,6 +158,13 @@ CREATE TABLE `member_profile_image` (
   `FILE_TYPE` varchar(100) NOT NULL,
   `CREATED_AT` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `member_profile_image`
+--
+
+INSERT INTO `member_profile_image` (`CUSTOMER_ID`, `FILE_PATH`, `FILE_TYPE`, `CREATED_AT`) VALUES
+('1', 'uploads/profile/b53dbb7ed913ac920c2053d2.jpg', 'image/jpeg', '2026-12-11 12:57:38');
 
 -- --------------------------------------------------------
 
@@ -166,16 +187,41 @@ INSERT INTO `move_in_out_cleaning` (`SERVICE_ID`, `WORKER_NUMBER`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `password_otp`
+--
+
+CREATE TABLE `password_otp` (
+  `CUSTOMER_ID` varchar(20) NOT NULL,
+  `OTP_HASH` varchar(255) NOT NULL,
+  `EXPIRES_AT` datetime NOT NULL,
+  `ATTEMPTS` tinyint(3) NOT NULL DEFAULT 0,
+  `LAST_SENT_AT` datetime NOT NULL,
+  `WINDOW_START` datetime NOT NULL,
+  `SEND_COUNT` tinyint(3) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `payment`
 --
 
 CREATE TABLE `payment` (
   `PAYMENT_ID` int(11) NOT NULL,
-  `BOOKING_ID` int(11) DEFAULT NULL,
+  `REFUND_BOOKING_ID` int(11) DEFAULT NULL,
   `PAYMENT_METHOD` enum('Online Banking','e-Wallet') DEFAULT NULL,
   `PAYMENT_AMOUNT` float DEFAULT NULL,
   `PAYMENT_DATETIME` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `payment`
+--
+
+INSERT INTO `payment` (`PAYMENT_ID`, `REFUND_BOOKING_ID`, `PAYMENT_METHOD`, `PAYMENT_AMOUNT`, `PAYMENT_DATETIME`) VALUES
+(1, NULL, 'Online Banking', 350, '2026-12-10 18:02:27'),
+(2, NULL, 'Online Banking', 200, '2026-12-11 14:00:18'),
+(3, NULL, 'Online Banking', 80, '2026-12-11 14:39:19');
 
 -- --------------------------------------------------------
 
@@ -200,6 +246,15 @@ CREATE TABLE `receipt` (
   `COMPANY_NAME` varchar(26) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `receipt`
+--
+
+INSERT INTO `receipt` (`RECEIPT_ID`, `PAYMENT_ID`, `COMPANY_NAME`) VALUES
+(1, 1, 'Madam Housekeeping Company'),
+(2, 2, 'Madam Housekeeping Company'),
+(3, 3, 'Madam Housekeeping Company');
+
 -- --------------------------------------------------------
 
 --
@@ -222,8 +277,8 @@ CREATE TABLE `registered_member` (
 --
 
 INSERT INTO `registered_member` (`CUSTOMER_ID`, `CUSTOMER_NAME`, `CUSTOMER_PHONE`, `CUSTOMER_ADDRESS`, `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD`, `CUSTOMER_GENDER`, `CUSTOMER_DOB`) VALUES
-('1', 'Jee Hui Ying', '012-3456789', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak. ', '104511@siswa.unimas.my', '$2y$10$94UuxU.Yz9ctSQnaK3tMsuEhhy0ENlqDm8hfa7wBoz/ZuoVRfeXty', 'Female', '0000-00-00'),
-('2', 'Lim Gek Hong', '012-4567893', '321, Jalan Papaya, Taman Banana, 90450 Kuching, Sarawak. ', '104763@siswa.unimas.my', '$2y$10$SMzX./72uoq8UDJ0EzGzVO3XJ.O/8nZBdw6kIbK.zEDclPK0wyxky', 'Male', NULL),
+('1', 'Jee Hui Ying', '012-3456789', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', '104511@siswa.unimas.my', '$2y$10$94UuxU.Yz9ctSQnaK3tMsuEhhy0ENlqDm8hfa7wBoz/ZuoVRfeXty', 'Female', '2005-03-11'),
+('2', 'Lim Gek Hong', '012-4567893', '321, Jalan Papaya, Taman Banana, 90450 Kuching, Sarawak. ', '104763@siswa.unimas.my', '$2y$10$SMzX./72uoq8UDJ0EzGzVO3XJ.O/8nZBdw6kIbK.zEDclPK0wyxky', 'Female', NULL),
 ('3', 'Leong Jao Yuan', '017-2024 712', '777, Jalan UNIMAS, Bandar UNIMAS, 52000 UNIMAS', '104742@siswa.unimas.my', '$2y$10$3WYxhF7heyIGwIHOLoMS6.ih/CTiW56/abfykRn6.mSe3NUSwvsGm', 'Female', '2004-07-19');
 
 -- --------------------------------------------------------
@@ -287,8 +342,8 @@ ALTER TABLE `assignment`
 ALTER TABLE `booking`
   ADD PRIMARY KEY (`BOOKING_ID`),
   ADD KEY `FK_BOOKING_CUSTOMER` (`CUSTOMER_ID`),
-  ADD KEY `FK_BOOKING_SERVICE` (`SERVICE_ID`);
-
+  ADD KEY `FK_BOOKING_SERVICE` (`SERVICE_ID`),
+  ADD KEY `FK_BOOKING_PAYMENT` (`PAYMENT_ID`);
 
 --
 -- Indexes for table `cleaning_service`
@@ -301,6 +356,14 @@ ALTER TABLE `cleaning_service`
 --
 ALTER TABLE `deep_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
+
+--
+-- Indexes for table `member_cart`
+--
+ALTER TABLE `member_cart`
+  ADD PRIMARY KEY (`ITEM_ID`),
+  ADD KEY `mmb_cart_fk` (`CUSTOMER_ID`),
+  ADD KEY `mm_cart_fk2` (`SERVICE_ID`);
 
 --
 -- Indexes for table `member_profile_image`
@@ -316,11 +379,18 @@ ALTER TABLE `move_in_out_cleaning`
   ADD PRIMARY KEY (`SERVICE_ID`);
 
 --
+-- Indexes for table `password_otp`
+--
+ALTER TABLE `password_otp`
+  ADD PRIMARY KEY (`CUSTOMER_ID`),
+  ADD UNIQUE KEY `CUSTOMER_ID` (`CUSTOMER_ID`);
+
+--
 -- Indexes for table `payment`
 --
 ALTER TABLE `payment`
   ADD PRIMARY KEY (`PAYMENT_ID`),
-  ADD KEY `FK_PAYMENT_BOOKING` (`BOOKING_ID`);
+  ADD KEY `FK_PAYMENT_REFUND_BOOKING` (`REFUND_BOOKING_ID`);
 
 --
 -- Indexes for table `public_user`
@@ -354,6 +424,16 @@ ALTER TABLE `worker`
   ADD PRIMARY KEY (`WORKER_ID`);
 
 --
+-- AUTO_INCREMENT for dumped tables
+--
+
+--
+-- AUTO_INCREMENT for table `member_cart`
+--
+ALTER TABLE `member_cart`
+  MODIFY `ITEM_ID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
+
+--
 -- Constraints for dumped tables
 --
 
@@ -369,6 +449,7 @@ ALTER TABLE `assignment`
 --
 ALTER TABLE `booking`
   ADD CONSTRAINT `FK_BOOKING_CUSTOMER` FOREIGN KEY (`CUSTOMER_ID`) REFERENCES `registered_member` (`CUSTOMER_ID`),
+  ADD CONSTRAINT `FK_BOOKING_PAYMENT` FOREIGN KEY (`PAYMENT_ID`) REFERENCES `payment` (`PAYMENT_ID`),
   ADD CONSTRAINT `FK_BOOKING_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
 
 --
@@ -376,6 +457,13 @@ ALTER TABLE `booking`
 --
 ALTER TABLE `deep_cleaning`
   ADD CONSTRAINT `FK_DEEP_SERVICE` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`);
+
+--
+-- Constraints for table `member_cart`
+--
+ALTER TABLE `member_cart`
+  ADD CONSTRAINT `mm_cart_fk2` FOREIGN KEY (`SERVICE_ID`) REFERENCES `cleaning_service` (`SERVICE_ID`),
+  ADD CONSTRAINT `mmb_cart_fk` FOREIGN KEY (`CUSTOMER_ID`) REFERENCES `registered_member` (`CUSTOMER_ID`);
 
 --
 -- Constraints for table `move_in_out_cleaning`
@@ -387,7 +475,7 @@ ALTER TABLE `move_in_out_cleaning`
 -- Constraints for table `payment`
 --
 ALTER TABLE `payment`
-  ADD CONSTRAINT `FK_PAYMENT_BOOKING` FOREIGN KEY (`BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`);
+  ADD CONSTRAINT `FK_PAYMENT_REFUND_BOOKING` FOREIGN KEY (`REFUND_BOOKING_ID`) REFERENCES `booking` (`BOOKING_ID`);
 
 --
 -- Constraints for table `receipt`

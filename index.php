@@ -1,5 +1,7 @@
 <?php
 
+define ('APP_ENTRY', true); // prevent direct access to member profile
+
 // MAIN PAGE CONTROLLER
 
 // START PHP SESSION
@@ -7,7 +9,35 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-//IDENTIFY CURRENT USER
+ob_start();
+
+// DATABASE CONNECTION
+require_once __DIR__ . '/includes/db_connect.php';
+
+// TRACK PUBLIC VISITOR
+if (
+    !isset($_SESSION['guest_id']) &&
+    !isset($_SESSION['user_id']) &&
+    !isset($_SESSION['admin_id'])
+) {
+
+    // Generate a unique 20-character Guest ID
+    $guestId = bin2hex(random_bytes(10));
+
+    // Insert visitor information into database
+    $stmt = $conn->prepare("
+        INSERT INTO public_user (GUEST_ID, ENTERED_AT)
+        VALUES (?, NOW())
+    ");
+
+    $stmt->bind_param("s", $guestId);
+    $stmt->execute();
+
+    $stmt->close();
+
+    // Store Guest ID in Session
+    $_SESSION['guest_id'] = $guestId;
+}
 
 // IDENTIFY CURRENT USER
 $loggedIn = isset($_SESSION['admin_id']) || isset($_SESSION['user_id']);
@@ -18,8 +48,7 @@ $userRole = $loggedIn
 
 
 // Default page is Home
-// Services (Temporary Testing)
-$page = $_GET['page'] ?? 'services';
+$page = $_GET['page'] ?? 'home';
 
 
 // DEFINE AVAILABLE PAGES
@@ -45,6 +74,12 @@ $pages = [
         'file' => 'shared/signup.php',
         'role' => 'public',
         'title' => 'Sign Up'
+    ],
+
+    'password_reset' => [
+        'file' => 'shared/password_reset.php',
+        'role' => 'public',
+        'title' => 'Reset Password'
     ],
 
     'services' => [
@@ -78,6 +113,18 @@ $pages = [
         'file' => 'member/profile.php',
         'role' => 'member',
         'title' => 'My Profile'
+    ],
+
+    'edit_profile' => [
+        'file' => 'member/edit_profile.php',
+        'role' => 'member',
+        'title' => 'Edit Profile'
+    ],
+
+    'change_password' => [
+        'file' => 'member/change_password.php',
+        'role' => 'member',
+        'title' => 'Change Password'
     ],
 
     'checkout' => [
@@ -117,6 +164,12 @@ $pages = [
         'file' => 'admin/booking_management.php',
         'role' => 'admin',
         'title' => 'Booking Management'
+    ],
+
+    'service_management' => [
+        'file' => 'admin/service_management.php',
+        'role' => 'admin',
+        'title' => 'Service Management'
     ],
 
     'transactions' => [
@@ -231,9 +284,32 @@ if ($userRole === 'admin') {
         rel="stylesheet">
 
 
-    <!-- Custom CSS -->
+   <!-- Custom CSS -->
 
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link
+        rel="stylesheet"
+        href="assets/css/style.css?v=<?php echo filemtime(__DIR__ . '/assets/css/style.css'); ?>">
+
+    <!-- Signup Page CSS -->
+    <?php if (in_array($page, ['signup', 'password_reset'], true)): ?>
+
+        <link rel="stylesheet"
+            href="/G01_WAD_PROJECT/assets/css/sign_up.css?v=3">
+
+    <?php endif; ?>
+
+    <!-- Login Page CSS -->
+    <?php if ($page === 'login'): ?>
+
+        <link rel="stylesheet"
+            href="/G01_WAD_PROJECT/assets/css/login.css?v=2">
+
+    <?php endif; ?>
+
+    <!-- Profile Page CSS -->
+     <?php if (in_array($page, ['profile', 'edit_profile', 'change_password'], true)): ?>
+        <link rel="stylesheet" href="assets/css/profile.css?v=2">
+    <?php endif; ?>
 
 </head>
 
@@ -296,19 +372,36 @@ if ($userRole === 'admin') {
     <script
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js">
     </script>
+   
+       <!--JS for Signup Page-->
+            <?php if ($page === 'signup'): ?>
 
+            <script src="/G01_WAD_PROJECT/assets/js/sign_up.js?v=4" defer></script>
 
-    <!--Custom JavaScript-->
-    <script src="assets/js/script.js"></script>
+        <?php endif; ?>
+
+            <?php if ($page === 'password_reset'): ?>
+
+                <script src="/G01_WAD_PROJECT/assets/js/password_reset.js?v=3" defer></script>
+
+            <?php endif; ?>
 
     <!--Load chart script for admin dashboard-->
     <?php if ($page === 'dashboard'): ?>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.7.1/chart.min.js"></script>
-        <script src="assets/js/bookings-by-service-chart.js"></script>
+        <script src="assets/js/bookings-by-service-chart.js?v=2"></script>
         <script src="assets/js/bookings-week-chart.js"></script>
     <?php endif; ?>
 
+    <!--Javascript for cart page-->
+    <?php if ($page === 'cart'): ?>
+        <script src="assets/js/cart_function.js?v=1"></script>
+    <?php endif; ?>
 
+    <!--Javascript for services page-->
+    <?php if ($page === 'services'): ?>
+        <script src="assets/js/services_function.js"></script>
+    <?php endif; ?>
 
 </body>
 

@@ -1,4 +1,3 @@
-
 <?php
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -8,12 +7,18 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../includes/db_connect.php';
 
 $errorMessage = '';
+$successMessage = '';
+$passwordResetSuccess = '';
 
 // DISPLAY LOGIN ERROR
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
     $errorMessage = $_SESSION['login_error'] ?? '';
     unset($_SESSION['login_error']);
+    $successMessage = $_SESSION['signup_success'] ?? '';
+    unset($_SESSION['signup_success']);
+    $passwordResetSuccess = $_SESSION['password_reset_success'] ?? '';
+    unset($_SESSION['password_reset_success']);
 
 }
 
@@ -159,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <title>Log In</title>
 
-    <script src="/G01_WAD_PROJECT/assets/js/login.js" defer></script>
+    <script src="/G01_WAD_PROJECT/assets/js/login.js?v=<?= filemtime(__DIR__ . '/../assets/js/login.js') ?>" defer></script>
 
 </head>
 
@@ -169,15 +174,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           method="POST"
           id="loginForm">
 
-        <div class="card">
+        <div class="card loginCard" main class="login-main">
 
-            <h1>Log In</h1>
+            <h3 class="loginTitle">Log In</h3>
+            <p align="center" style="color: #666;">
+                Welcome back! Start your journey with us.
+            </p>
+            <?php if ($successMessage !== ''): ?>
+                <div class="alert alert-success" role="status">
+                    <?php echo htmlspecialchars($successMessage); ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($passwordResetSuccess !== ''): ?>
+                <div class="alert alert-success" role="status">
+                    <?php echo htmlspecialchars($passwordResetSuccess); ?>
+                </div>
+            <?php endif; ?>
+            <label>Email *</label>
+            <input type="email" name="email" id="email"  placeholder="example@gmail.com" required>
+             <small id="emailError" style="color:red;"></small>
 
-            <label>Email*</label>
-            <input type="email" name="email" id="email" required>
 
-            <label>Password*</label>
-            <input type="password" name="password" id="password" required>
+            <label>Password *</label>
+            <input type="password" name="password" id="password" placeholder="Enter your password" required>
+            <small id="passwordError" style="color:red;"></small>
+            <p>
+                <a href="/G01_WAD_PROJECT/index.php?page=password_reset">Forgot password?</a>
+            </p>
 
             <p id="errorMessage" style="color:red;">
                 <?php echo htmlspecialchars($errorMessage); ?>
@@ -186,7 +209,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <input type="submit" value="Log in">
 
             <p align="center">
-                No account?
+                <br>No account?
                 <a href="/G01_WAD_PROJECT/index.php?page=signup">Sign Up</a>
             </p>
 
