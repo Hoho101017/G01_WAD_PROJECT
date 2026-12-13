@@ -1,159 +1,400 @@
+
 <style>
-    .home-page{
-        max-width: 1150px;
-        margin: auto;
-        padding: 30px 20px 40px;
-        color: #101011;
-        font-family: Arial, sans-serif;
-    }
 
-    .home-hero{
-        padding: 5px 0 25px;
-    }
+/* MAIN PAGE */
+.home-page {
+    max-width: 1150px;
+    margin: auto;
+    padding: 30px 20px 40px;
+    font-family: Arial, sans-serif;
+    color: #173c52;
+}
 
-    .home-hero h1 {
-        font-size:42px;
-        font-weight:bold;
-        margin-bottom: 8px;
-    }
-    
-    .home-hero p {
-        font-size:15px;
-        margin-bottom: 15px;
-    }
-    
-    .home-btn {
-        display:inline-block;
-        padding: 9px 22px;
-        border: 1px solid #333;
-        border-radius:6px;
-        color:#111;
-        background-color: lightgreen;
-        text-decoration: none;
-        margin-right:10px;
-        text-align:center;
-        min-width:115px;
-    }
+/* HERO SECTION */
+.home-hero {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    padding: 35px;
+    background: linear-gradient(135deg, #e3f5ff, #f8fcff);
+    border-radius: 18px;
+    margin-bottom: 35px;
+}
 
-    .home-btn:hover{
-        background: blue;
-        color: white;
-    }
+.home-hero-content {
+    flex: 1;
+}
 
-    .home-section h2 {
-            font-size: 21px;
-            font-weight: bold;
-            margin-bottom: 12px;
-    }
+.home-label {
+    color: #087eae;
+    font-size: 14px;
+    font-weight: bold;
+}
 
-    .home-services-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 12px;
-    }
+.home-hero h1 {
+    font-size: 42px;
+    font-weight: bold;
+    line-height: 1.2;
+    margin: 15px 0;
+}
 
-    .home-service-card {
-        border: 1px solid #333;
-        background-color: #f8f9fa;
-        padding: 18px 12px;
-        border-radius: 6px;
-       min-height: 65px;
-        display: flex;
-        align-items: center;
+.home-hero h1 span {
+    color: #0788bd;
+}
+
+.home-hero p {
     font-size: 15px;
-    }
+    line-height: 1.6;
+}
 
-    .home-about-grid{
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 12px;
-    }
+.home-actions {
+    margin-top: 20px;
+}
 
-    .home-about-box {
-        border: 1px solid #333;
-    border-radius: 6px;
-    padding: 15px;
+/* BUTTONS */
+.home-btn {
+    display: inline-block;
+    padding: 12px 22px;
+    border-radius: 7px;
+    text-decoration: none;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.home-btn-primary {
+    background: #0788bd;
+    color: white;
+}
+
+.home-btn-secondary {
+    background: white;
+    color: #0788bd;
+    border: 1px solid #0788bd;
+}
+
+.home-btn:hover {
+    background: #075b85;
+    color: white;
+}
+
+.home-benefits {
+    margin-top: 20px;
+    font-size: 12px;
+    color: #476575;
+}
+
+/* HERO IMAGES */
+.home-hero-visual {
+    flex: 1;
+    position: relative;
+    padding: 0 15px 20px 0;
+}
+
+.home-banner {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+    border-radius: 15px;
+    box-shadow: 0 5px 18px rgba(0,0,0,0.12);
+}
+
+.home-logo-card {
+    position: absolute;
+    bottom: -5px;
+    left: -15px;
+    width: 140px;
+    height: 140px;
+    padding: 8px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+}
+
+.home-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* SECTION HEADING */
+.home-section {
+    margin-top: 35px;
+}
+
+.home-section h2 {
+    font-size: 23px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #173c52;
+}
+
+.home-description {
+    color: #71818a;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+/* SERVICE CARDS */
+.home-services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.home-service-card {
+    background: white;
+    border: 1px solid #d8eaf2;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+}
+
+.home-service-card:hover {
+    background: #f2f9fc;
+    border-color: #0788bd;
+}
+
+.home-service-icon {
+    font-size: 30px;
+    color: #0788bd;
+    margin-bottom: 12px;
+}
+
+.home-service-card h3 {
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.home-service-card p {
+    font-size: 13px;
+    color: #71818a;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* ABOUT US */
+.home-about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.home-about-box {
+    background: #f2f9fc;
+    border: 1px solid #d8eaf2;
+    border-radius: 12px;
+    padding: 22px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.home-detail {
+    margin-bottom: 12px;
+}
+
+.home-detail i {
+    color: #0788bd;
+    margin-right: 8px;
+}
+
+/* CUSTOMER FEEDBACK */
+.home-feedback-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.home-feedback-card {
+    background: white;
+    border: 1px solid #d8eaf2;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.home-feedback-card:hover {
+    background: #f2f9fc;
+}
+
+.home-stars {
+    color: #f5ad27;
+    margin-bottom: 12px;
+}
+
+.home-feedback-card p {
     font-size: 13px;
     line-height: 1.6;
 }
 
-.home-detail {
-    margin-bottom: 8px;
+.home-feedback-card small {
+    color: #0788bd;
+    font-weight: bold;
 }
 
-.home-feedback-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+/* BOTTOM BOOKING SECTION */
+.home-bottom {
+    background: #0788bd;
+    color: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-top: 35px;
+    text-align: center;
 }
 
-.home-feedback-card {
-    border: 1px solid #333;
-    border-radius: 6px;
-    padding: 14px;
-    min-height: 85px;
-    font-size: 13px;
-}
-
-.home-feedback-card p {
+.home-bottom h2 {
+    color: white;
     margin-bottom: 10px;
 }
 
-.home-feedback-card small {
-    font-size: 12px;
+.home-bottom p {
+    font-size: 14px;
 }
 
-/* Mobile responsive */
+.home-bottom a {
+    display: inline-block;
+    background: white;
+    color: #0788bd;
+    padding: 10px 22px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.home-bottom a:hover {
+    background: #e3f5ff;
+}
+
+/* MOBILE RESPONSIVE */
 @media (max-width: 768px) {
 
     .home-page {
-        padding: 20px 15px;
+        padding: 18px 12px;
+    }
+
+    .home-hero {
+        display: block;
+        padding: 22px;
     }
 
     .home-hero h1 {
         font-size: 30px;
     }
 
-    .home-services-grid,
-    .home-feedback-grid {
-        display: flex;
-        overflow-x: auto;
-        gap: 12px;
-        padding-bottom: 8px;
+    .home-hero-visual {
+        margin-top: 30px;
+        margin-left: 10px;
     }
 
-    .home-service-card {
-        min-width: 160px;
+    .home-banner {
+        height: 190px;
     }
 
-    .home-feedback-card {
-        min-width: 210px;
+    .home-logo-card {
+        width: 105px;
+        height: 105px;
+    }
+
+    .home-services-grid {
+        grid-template-columns: 1fr;
     }
 
     .home-about-grid {
         grid-template-columns: 1fr;
     }
+
+    .home-feedback-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .home-section h2 {
+        font-size: 20px;
+    }
+
+    .home-bottom {
+        padding: 20px 12px;
+    }
+
 }
+
 </style>
+
 
 <div class="home-page">
 
     <!-- HERO SECTION -->
     <section class="home-hero">
 
-        <h1>Clean homes, made simple.</h1>
+        <div class="home-hero-content">
 
-        <p>
-            Reliable home cleaning, booked online in minutes.
-        </p>
+            <div class="home-label">
+                <i class="bi bi-stars"></i>
+                Trusted Housekeeping Services
+            </div>
 
-        <a href="index.php?page=services" class="home-btn">
-            Browse Services
-        </a>
+            <h1>
+                Clean homes,<br>
+                <span>made simple.</span>
+            </h1>
 
-        <a href="index.php?page=contact_us" class="home-btn">
-            Contact Us
-        </a>
+            <p>
+                Enjoy a cleaner and more comfortable home
+                with our reliable housekeeping services.
+                Book your cleaning service easily online!
+            </p>
+
+            <div class="home-actions">
+
+                <a href="index.php?page=services"
+                   class="home-btn home-btn-primary">
+
+                    <i class="bi bi-house-check"></i>
+                    Browse Services
+
+                </a>
+
+                <a href="index.php?page=contact_us"
+                   class="home-btn home-btn-secondary">
+
+                    <i class="bi bi-telephone"></i>
+                    Contact Us
+
+                </a>
+
+            </div>
+
+            <div class="home-benefits">
+
+                <i class="bi bi-check-circle-fill"></i>
+                Reliable Service
+
+                &nbsp;&nbsp;
+
+                <i class="bi bi-check-circle-fill"></i>
+                Easy Booking
+
+            </div>
+
+        </div>
+
+
+        <!-- BANNER AND LOGO -->
+        <div class="home-hero-visual">
+
+            <img src="assets/images/cleaning-banner.png"
+                 alt="Housekeeping Cleaning"
+                 class="home-banner">
+
+            <div class="home-logo-card">
+
+                <img src="assets/images/madam-logo.png"
+                     alt="Madam Housekeeping Logo"
+                     class="home-logo">
+
+            </div>
+
+        </div>
 
     </section>
 
@@ -163,18 +404,57 @@
 
         <h2 class="my-4">Our Housekeeping Services</h2>
 
+        <p class="home-description">
+            Find the right cleaning service for your home.
+        </p>
+
         <div class="home-services-grid">
 
             <div class="home-service-card">
-                Regular Cleaning
+
+                <div class="home-service-icon">
+                    <i class="bi bi-house-check"></i>
+                </div>
+
+                <h3>Regular Cleaning</h3>
+
+                <p>
+                    Keep your home clean and tidy
+                    with our regular cleaning service.
+                </p>
+
             </div>
 
-            <div class="home-service-card">
-                Deep Cleaning
-            </div>
 
             <div class="home-service-card">
-                Move-in/Move-out Cleaning
+
+                <div class="home-service-icon">
+                    <i class="bi bi-stars"></i>
+                </div>
+
+                <h3>Deep Cleaning</h3>
+
+                <p>
+                    Enjoy a detailed cleaning service
+                    for a fresher and cleaner home.
+                </p>
+
+            </div>
+
+
+            <div class="home-service-card">
+
+                <div class="home-service-icon">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+
+                <h3>Move-in/Move-out Cleaning</h3>
+
+                <p>
+                    Prepare your home for moving in
+                    or leaving your previous property.
+                </p>
+
             </div>
 
         </div>
@@ -187,9 +467,15 @@
 
         <h2 class="my-4">About Us</h2>
 
+        <p class="home-description">
+            Get to know more about Madam Housekeeping Company.
+        </p>
+
         <div class="home-about-grid">
 
             <div class="home-about-box">
+
+                <h3>Who We Are</h3>
 
                 Madam Housekeeping Company is a small
                 housekeeping service business in Kuching,
@@ -206,19 +492,26 @@
             <div class="home-about-box">
 
                 <div class="home-detail">
-                    <i class="bi bi-person"></i>
-                    &nbsp; Founder: Ms. Voon Lee Sei
+
+                    <i class="bi bi-person-fill"></i>
+                    Founder: Ms. Voon Lee Sei
+
                 </div>
 
                 <div class="home-detail">
-                    <i class="bi bi-telephone"></i>
-                    &nbsp; Phone: 082-555 0123
+
+                    <i class="bi bi-telephone-fill"></i>
+                    Phone: 082-555 0123
+
                 </div>
 
                 <div class="home-detail">
-                    <i class="bi bi-clock"></i>
-                    &nbsp; Operating hours: Mon-Sat,
-                    8:00 AM - 6:00 PM (closed on Sunday)
+
+                    <i class="bi bi-clock-fill"></i>
+                    Operating hours: Mon-Sat,
+                    8:00 AM - 6:00 PM
+                    (closed on Sunday)
+
                 </div>
 
             </div>
@@ -233,37 +526,77 @@
 
         <h2 class="my-4">Customer Feedback</h2>
 
+        <p class="home-description">
+            See what our customers say about our services.
+        </p>
+
         <div class="home-feedback-grid">
 
             <div class="home-feedback-card">
 
+                <div class="home-stars">
+
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+
+                </div>
+
                 <p>
-                    "Very neat and on time. Easy to book online."
+                    "Booked my services twice! 😍 Thank you so much for your continued support and trust. Special thanks to our hardworking team for their cooperation and dedication. 💚
+
+                     Even in the evening, I continue to receive positive messages and enquiries from other customers. Your support means a lot to us!"
                 </p>
 
-                <small>- Sample Customer A (5/5)</small>
+                <small>- Ali(5/5)</small>
 
             </div>
 
 
             <div class="home-feedback-card">
 
+                <div class="home-stars">
+
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+
+                </div>
+
                 <p>
-                    "The team was friendly and my home looks new."
+                    "Really satisfied with the housekeeping service! The cleaning team did a great job and delivered better results than expected. 
+                    The customer was happy with the service and is 
+                    looking forward to booking with us again. Thank you for your trust and support! ❤️"
                 </p>
 
-                <small>- Sample Customer B (5/5)</small>
+                <small>- Alice (5/5)</small>
 
             </div>
 
 
             <div class="home-feedback-card">
 
+                <div class="home-stars">
+
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+                    <i class="bi bi-star-fill"></i>
+
+                </div>
+
                 <p>
-                    "Good price for the deep cleaning service."
+                  "Another happy customer! 🥰 We are grateful for every customer who chooses our housekeeping service. 
+                  Your positive feedback motivates our team 
+                  to continue providing quality cleaning services. Thank you for your continued support and recommendation!
                 </p>
 
-                <small>- Sample Customer C (5/5)</small>
+                <small>- Bob (5/5)</small>
 
             </div>
 
@@ -271,5 +604,24 @@
 
     </section>
 
+
+    <!-- BOOKING BANNER -->
+    <section class="home-bottom">
+
+        <h2>Ready for a Cleaner Home?</h2>
+
+        <p>
+            Let Madam Housekeeping Company take care
+            of your cleaning needs.
+        </p>
+
+        <a href="index.php?page=services">
+
+            Book Your Service
+            <i class="bi bi-arrow-right"></i>
+
+        </a>
+
+    </section>
+
 </div>
-    
