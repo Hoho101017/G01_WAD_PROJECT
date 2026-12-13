@@ -102,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } else {
 
-                $errorMessage = 'The reset code is incorrect.';
+                $errorMessage = 'The verification code is incorrect.';
 
             }
 
