@@ -295,7 +295,7 @@ if ($userRole === 'admin') {
     <?php if (in_array($page, ['signup', 'password_reset'], true)): ?>
 
         <link rel="stylesheet"
-            href="/G01_WAD_PROJECT/assets/css/sign_up.css?v=2">
+            href="/G01_WAD_PROJECT/assets/css/sign_up.css?v=3">
 
     <?php endif; ?>
 
@@ -383,7 +383,7 @@ if ($userRole === 'admin') {
 
             <?php if ($page === 'password_reset'): ?>
 
-                <script src="/G01_WAD_PROJECT/assets/js/password_reset.js?v=2" defer></script>
+                <script src="/G01_WAD_PROJECT/assets/js/password_reset.js?v=3" defer></script>
 
             <?php endif; ?>
 

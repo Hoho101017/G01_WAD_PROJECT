@@ -260,6 +260,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            id="resetEmail"
                            name="email"
                            maxlength="50"
+                           aria-describedby="resetEmailFeedback"
                            value="<?php echo htmlspecialchars($emailValue); ?>"
                            required>
 
@@ -270,6 +271,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </button>
 
                 </div>
+
+                <small id="resetEmailFeedback"
+                       class="validation-error"
+                       aria-live="polite"></small>
 
                 <small id="resetOtpMessage"
                        class="form-text"
@@ -292,7 +297,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        pattern="[0-9]{6}"
                        inputmode="numeric"
                        autocomplete="one-time-code"
+                       aria-describedby="resetOtpFeedback"
                        required>
+
+                <small id="resetOtpFeedback"
+                       class="validation-error"
+                       aria-live="polite"></small>
 
             </div>
 
@@ -332,8 +342,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                        name="confirm_password"
                        minlength="6"
                        maxlength="8"
+                       aria-describedby="confirmResetPasswordFeedback"
                        autocomplete="new-password"
                        required>
+
+                <small id="confirmResetPasswordFeedback"
+                       class="validation-error"
+                       aria-live="polite"></small>
 
             </div>
 
