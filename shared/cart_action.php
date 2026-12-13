@@ -1,4 +1,6 @@
-<!--
+<?php
+
+/*
 AJAX Cart Actions
 AJAX allows JavaScript to communicate with the PHP backend without refreshing the entire webpage
 
@@ -7,10 +9,8 @@ AJAX allows JavaScript to communicate with the PHP backend without refreshing th
 3. cart_action.php - Processes the request and updates the database/session
 4. JSON response - Returns updated booking information in JSON format
 5. JavaScript updates cart.php - Changes quantity, booking rows and selected total without refreshing
--->
+*/
 
-
-<?php
 
 //cart_action php handles the backend quantity operations and returns updated data
 
