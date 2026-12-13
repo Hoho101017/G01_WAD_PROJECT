@@ -12,6 +12,8 @@ if (empty($_SESSION['admin_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
 
 require_once __DIR__ . '/../includes/db_connect.php';
 
+$dashboardRoute= 'dashboard';
+
 // Read and validate the selected period and date.
 $period = $_GET['period'] ?? 'day';
 $selectedDate = $_GET['date'] ?? date('Y-m-d');
@@ -135,6 +137,8 @@ $reportUrl = 'index.php?' . http_build_query([
 ?>
 
 <style>
+    /* Colours come from style.css variables (--primary-color, --light-blue, ...) */
+
     .ui14-wrap {
         max-width: 1120px;
         margin: 0 auto;
@@ -148,6 +152,7 @@ $reportUrl = 'index.php?' . http_build_query([
         font-size: 2rem;
         font-weight: 700;
         margin-bottom: 4px;
+        color: var(--dark-blue);
     }
     .ui14-toolbar {
         display: flex;
@@ -162,58 +167,79 @@ $reportUrl = 'index.php?' . http_build_query([
         gap: 6px;
     }
     .ui14-period-btn {
-        border: 1px solid #6c757d;
-        background: #ffffff;
-        color: #212529;
-        padding: 6px 14px;
-        border-radius: 4px;
+        border: none;
+        background: var(--secondary-color);
+        color: var(--text-color);
+        padding: 8px 16px;
+        border-radius: 10px;
         font-weight: 500;
         cursor: pointer;
+        box-shadow: 0 2px 4px 0 rgba(108, 108, 108, 0.2);
+        transition: background-color 0.2s ease;
+    }
+    .ui14-period-btn:hover {
+        background: var(--primary-color);
+        color: var(--white);
     }
     .ui14-period-btn.is-active {
-        background: #d3d6da;
+        background: var(--primary-color);
+        color: var(--white);
         font-weight: 700;
-        text-decoration: underline;
     }
     .ui14-date-input {
         width: auto;
         min-width: 165px;
+        border: 1px solid var(--secondary-color);
+        border-radius: 10px;
+        color: var(--text-color);
+    }
+    .ui14-date-input:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.2rem rgba(2, 132, 199, 0.2);
     }
     .ui14-summary-card {
-        border: 1px solid #6c757d;
-        border-radius: 4px;
+        border: 1px solid #BAE6FD;
+        border-radius: 12px;
         padding: 12px 16px;
-        background: #ffffff;
+        background: var(--white);
         height: 100%;
+        box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.1);
     }
     .ui14-summary-label {
         font-size: 0.875rem;
-        color: #495057;
+        color: var(--text-color);
         margin-bottom: 4px;
     }
     .ui14-summary-value {
         font-size: 1.5rem;
         font-weight: 700;
-        color: #111111;
+        color: var(--dark-blue);
         margin: 0;
     }
     .ui14-table {
-        border-color: #6c757d;
+        --bs-table-bg: var(--white);
+        --bs-table-border-color: #BAE6FD;
+        border-color: #BAE6FD;
+        color: var(--text-color);
     }
     .ui14-table thead th {
-        background-color: #d3d6da;
-        color: #111111;
-        font-weight: 600;
+        background-color: var(--light-blue);
+        color: var(--dark-blue);
+        font-weight: 700;
         text-align: center;
         vertical-align: middle;
-        border-color: #6c757d;
+        border-color: #BAE6FD;
         padding: 10px 8px;
     }
     .ui14-table tbody td {
         text-align: center;
         vertical-align: middle;
-        border-color: #6c757d;
+        border-color: #BAE6FD;
         padding: 10px 8px;
+        background-color: var(--white);
+    }
+    .ui14-table tbody tr:hover td {
+        background-color: var(--background-color);
     }
     .ui14-pager {
         display: flex;
@@ -223,16 +249,31 @@ $reportUrl = 'index.php?' . http_build_query([
         margin-top: 16px;
     }
     .ui14-pager .page-btn {
-        border: 1px solid #6c757d;
-        background: #ffffff;
-        color: #212529;
-        padding: 4px 12px;
-        border-radius: 4px;
+        border: none;
+        background: var(--secondary-color);
+        color: var(--text-color);
+        padding: 6px 14px;
+        border-radius: 10px;
         font-size: 0.875rem;
+        text-decoration: none;
+        box-shadow: 0 2px 4px 0 rgba(108, 108, 108, 0.2);
+    }
+    .ui14-pager .page-btn:hover {
+        background: var(--primary-color);
+        color: var(--white);
     }
     .ui14-pager .page-btn.is-current {
-        background: #d3d6da;
+        background: var(--primary-color);
+        color: var(--white);
         font-weight: 700;
+    }
+    .ui14-pager .page-btn.disabled {
+        color: #6c757d;
+        background: #e9ecef;
+        border: 1px solid #adb5bd;
+        box-shadow: none;
+        cursor: not-allowed;
+        pointer-events: none;
     }
 </style>
 
@@ -343,6 +384,10 @@ $reportUrl = 'index.php?' . http_build_query([
                 <?php endif; ?>
             </tbody>
         </table>
+        <!-- Back to dashboard -->
+    <div class="mt-4">
+        <a href="index.php?page=<?= htmlspecialchars($dashboardRoute, ENT_QUOTES, 'UTF-8') ?>" class="btn-secondary-rounded">Back to Dashboard</a>
+    </div>
     </div>
 
     <div class="ui14-pager" aria-label="Pagination">

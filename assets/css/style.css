@@ -82,9 +82,9 @@ main {
 }
 
 .service-management-table .btn-secondary-rounded:disabled {
-    color: #6c757d;
-    background-color: #e9ecef;
-    border: 1px solid #adb5bd;
+    color: var(--secondary-color);
+    background-color: var(--light-blue);
+    border: 1px solid var(--primary-color);
     cursor: not-allowed;
     opacity: 1;
     box-shadow: none;
@@ -305,4 +305,16 @@ h5 {
 
 .button:hover {
     background-color: #075985;
+}
+
+/* Service Management Table*/
+.service-management-table thead {
+    --bs-table-bg: var(--secondary-color);
+}
+
+.service-management-table thead th {
+    background-color: var(--light-blue);
+    color: var(--dark-blue);
+    font-weight: 700;
+    border-color: #BAE6FD;
 }

@@ -558,9 +558,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_report'])) {
                     type="submit"
                     name="generate_report"
                     value="1"
-                    class="btn btn-secondary px-4 py-2"
+                    class="btn-secondary-rounded"
                 >
-                    Generate Report
+                    Generate Report 
                 </button>
             </div>
 
