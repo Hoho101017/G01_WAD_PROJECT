@@ -550,7 +550,7 @@
                      Even in the evening, I continue to receive positive messages and enquiries from other customers. Your support means a lot to us!"
                 </p>
 
-                <small>- Sample Customer A (5/5)</small>
+                <small>- Ali(5/5)</small>
 
             </div>
 
@@ -573,7 +573,7 @@
                     looking forward to booking with us again. Thank you for your trust and support! ❤️"
                 </p>
 
-                <small>- Sample Customer B (5/5)</small>
+                <small>- Alice (5/5)</small>
 
             </div>
 
@@ -596,7 +596,7 @@
                   to continue providing quality cleaning services. Thank you for your continued support and recommendation!
                 </p>
 
-                <small>- Sample Customer C (5/5)</small>
+                <small>- Bob (5/5)</small>
 
             </div>
 
