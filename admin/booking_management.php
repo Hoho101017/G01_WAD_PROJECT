@@ -224,7 +224,7 @@ if (
             $additionalNotes = trim((string)($_POST['additional_notes'] ?? ''));
             $workerIds = $submittedWorkerIds();
 
-            if ($customerId === '' || !$recordExists('registered_member', 'CUSTOMER_ID', $customerId)) {
+            if ($customerId === null || !$recordExists('registered_member', 'CUSTOMER_ID', $customerId)) {
                 $redirectWithMessage('Select a valid customer.');
             }
             if (
