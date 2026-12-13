@@ -318,3 +318,23 @@ h5 {
     font-weight: 700;
     border-color: #BAE6FD;
 }
+
+/* Fix mobile navbar alignment */
+@media (max-width: 991.98px) {
+
+    .main-navbar .container-fluid {
+        flex-wrap: nowrap;
+    }
+
+    .main-navbar .navbar-brand {
+        font-size: clamp(14px, 4vw, 20px);
+        white-space: normal;
+        min-width: 0;
+    }
+
+    .main-navbar .navbar-toggler {
+        flex-shrink: 0;
+        margin-left: 8px;
+    }
+
+}
