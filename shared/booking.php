@@ -585,6 +585,8 @@ $formAdditionalNotes = $_POST['additional_notes']
 
                 </div>
 
+            </div>
+
             <!-- RIGHT COLUMN -->
             <div class="col-md-6">
 
