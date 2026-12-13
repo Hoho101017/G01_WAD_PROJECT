@@ -859,8 +859,10 @@ $timeSlots = [
                             ?>
                         </td>
                         <td>
-                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <div class="d-flex flex-nowrap justify-content-center gap-2">
+
                                 <?php if (!$canManageBooking): ?>
+
                                     <button
                                         type="button"
                                         class="btn-secondary-rounded"
@@ -868,16 +870,7 @@ $timeSlots = [
                                         title="Cancelled bookings or bookings past their service slot cannot be edited.">
                                         Edit
                                     </button>
-                                <?php else: ?>
-                                    <button
-                                        type="button"
-                                        class="btn-secondary-rounded"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#editBooking<?php echo $bookingId; ?>">
-                                        Edit
-                                    </button>
-                                <?php endif; ?>
-                                <?php if (!$canManageBooking): ?>
+
                                     <button
                                         type="button"
                                         class="btn-secondary-rounded"
@@ -885,7 +878,17 @@ $timeSlots = [
                                         title="Cancelled bookings or bookings past their service slot cannot be cancelled.">
                                         Cancel
                                     </button>
+
                                 <?php else: ?>
+
+                                    <button
+                                        type="button"
+                                        class="btn-secondary-rounded"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editBooking<?php echo $bookingId; ?>">
+                                        Edit
+                                    </button>
+
                                     <button
                                         type="button"
                                         class="btn-secondary-rounded"
@@ -893,7 +896,9 @@ $timeSlots = [
                                         data-bs-target="#cancelBooking<?php echo $bookingId; ?>">
                                         Cancel
                                     </button>
+
                                 <?php endif; ?>
+
                             </div>
                         </td>
                     </tr>
