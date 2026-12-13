@@ -18,7 +18,7 @@ if (
     ($_SESSION['role'] ?? '') === 'member'
 ) {
 
-    $customerId = (int) $_SESSION['user_id'];
+    $customerId = (string) $_SESSION['user_id'];
 
     $stmt = $conn->prepare(
         "SELECT
@@ -33,7 +33,7 @@ if (
 
     if ($stmt) {
 
-        $stmt->bind_param("i", $customerId);
+        $stmt->bind_param("s", $customerId);
         $stmt->execute();
 
         $result = $stmt->get_result();
@@ -246,7 +246,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($stmt) {
 
                         $stmt->bind_param(
-                            "issssii",
+                            "issssis",
                             $serviceId,
                             $serviceDate,
                             $serviceTime,
@@ -301,7 +301,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         // Bind booking values to the query placeholders (i = integer, s = string)
                         $stmt->bind_param(
-                            "iissss", // Bind parameters: integer, integer, string, string, string, string
+                            "siissss", // Bind parameters: string, integer, string, string, string, string
                             $customerId,
                             $serviceId,
                             $serviceDate,
@@ -367,7 +367,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // When editing an existing member cart item, update it before checkout
             if ($isMember && $isEditing && $editCartItemId > 0) {
 
-                $customerId = (int) $_SESSION['user_id'];
+                $customerId = (string) $_SESSION['user_id'];
                 $serviceId = (int) $selectedService['SERVICE_ID'];
 
                 $stmt = $conn->prepare("
@@ -389,7 +389,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } else {
 
                     $stmt->bind_param(
-                        "issssii",
+                        "issssis",
                         $serviceId,
                         $serviceDate,
                         $serviceTime,
@@ -461,18 +461,18 @@ $whatsappLink = 'https://wa.me/' . $adminWhatsApp . '?text=' . $whatsappMessage;
 
 // Prepare form values
 $formCustomerName = $_POST['customer_name']
-    ?? $editBookingData['customer_name']
     ?? $member['CUSTOMER_NAME']
+    ?? $editBookingData['customer_name']
     ?? '';
 
 $formCustomerPhone = $_POST['customer_phone']
-    ?? $editBookingData['customer_phone']
     ?? $member['CUSTOMER_PHONE']
+    ?? $editBookingData['customer_phone']
     ?? '';
 
 $formCustomerEmail = $_POST['customer_email']
-    ?? $editBookingData['customer_email']
     ?? $member['CUSTOMER_EMAIL']
+    ?? $editBookingData['customer_email']
     ?? '';
 
 $formServiceAddress = $_POST['service_address']

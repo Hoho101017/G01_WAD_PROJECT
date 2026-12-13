@@ -67,7 +67,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['user_id'],
                     $_SESSION['email'],
                     $_SESSION['customer_email'],
-                    $_SESSION['name']
+                    $_SESSION['name'],
+                    $_SESSION['edit_booking_data'],
+                    $_SESSION['edit_cart_item_id'],
+                    $_SESSION['edit_cart_key']
                 );
 
                 // Set Admin Session
@@ -116,7 +119,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Clear Admin Session
                 unset(
                     $_SESSION['admin_id'],
-                    $_SESSION['admin_username']
+                    $_SESSION['admin_username'],
+                    $_SESSION['edit_booking_data'],
+                    $_SESSION['edit_cart_item_id'],
+                    $_SESSION['edit_cart_key']
                 );
 
                 // Set Member Session
