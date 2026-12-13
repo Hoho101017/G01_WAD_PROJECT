@@ -48,7 +48,6 @@ $userRole = $loggedIn
 
 
 // Default page is Home
-// Services (Temporary Testing)
 $page = $_GET['page'] ?? 'home';
 
 
