@@ -301,7 +301,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         // Bind booking values to the query placeholders (i = integer, s = string)
                         $stmt->bind_param(
-                            "siissss", // Bind parameters: string, integer, string, string, string, string
+                            "iissss", // Bind parameters: integer, integer, string, string, string, string
                             $customerId,
                             $serviceId,
                             $serviceDate,
