@@ -294,14 +294,14 @@ if ($userRole === 'admin') {
     <?php if (in_array($page, ['signup', 'password_reset'], true)): ?>
 
         <link rel="stylesheet"
-            href="/G01_WAD_PROJECT/assets/css/sign_up.css?v=3">
+            href="assets/css/sign_up.css?v=3">
 
     <?php endif; ?>
     <!-- Booking Page CSS -->
     <?php if ($page === 'booking'): ?>
 
         <link rel="stylesheet"
-            href="/G01_WAD_PROJECT/assets/css/booking.css?v=1">
+            href="assets/css/booking.css?v=1">
 
     <?php endif; ?>
     
@@ -309,7 +309,7 @@ if ($userRole === 'admin') {
     <?php if ($page === 'login'): ?>
 
         <link rel="stylesheet"
-            href="/G01_WAD_PROJECT/assets/css/login.css?v=2">
+            href="assets/css/login.css?v=2">
 
     <?php endif; ?>
 
@@ -385,7 +385,7 @@ if ($userRole === 'admin') {
        <!--JS for Signup Page-->
             <?php if ($page === 'signup'): ?>
 
-            <script src="/G01_WAD_PROJECT/assets/js/sign_up.js?v=4" defer></script>
+            <script src="assets/js/sign_up.js?v=4" defer></script>
 
         <?php endif; ?>
 
@@ -395,7 +395,7 @@ if ($userRole === 'admin') {
 
             <?php if ($page === 'password_reset'): ?>
 
-                <script src="/G01_WAD_PROJECT/assets/js/password_reset.js?v=3" defer></script>
+                <script src="assets/js/password_reset.js?v=3" defer></script>
 
             <?php endif; ?>
 
