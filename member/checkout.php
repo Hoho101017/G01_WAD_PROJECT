@@ -31,7 +31,7 @@ $timeSlots = [
 
 // Customer ID
 $customerId = isset($_SESSION['user_id'])
-    ? (int) $_SESSION['user_id']
+    ? (string) $_SESSION['user_id']
     : 0;
 
 // Cart Items Selected From cart.php
@@ -51,7 +51,7 @@ $errorMessage = '';
 $redirect = '';
 
 // Check Whether Customer Is Logged In
-if ($customerId <= 0) {
+if ($customerId === null) {
     $errorMessage = 'Please log in before proceeding with payment.';
 }
 
@@ -222,7 +222,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $paymentMethod = $_POST['payment_method'] ?? '';
 
     // Validate Customer
-    if ($customerId <= 0) {
+    if ($customerId === null) {
 
         $errorMessage = 'Please log in before proceeding with payment.';
 
@@ -327,7 +327,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $additionalNotes = '';
 
             $bookingStmt->bind_param(
-                "iiiisssss",
+                "isiisssss",
                 $bookingId,
                 $customerId,
                 $itemServiceId,
@@ -387,7 +387,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $deleteItemId = 0;
 
                 $deleteStmt->bind_param(
-                    "ii",
+                    "is",
                     $deleteItemId,
                     $customerId
                 );
