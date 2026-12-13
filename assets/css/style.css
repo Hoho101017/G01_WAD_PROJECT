@@ -319,22 +319,42 @@ h5 {
     border-color: #BAE6FD;
 }
 
-/* Fix mobile navbar alignment */
+
+/* Responsive Navbar Fix */
 @media (max-width: 991.98px) {
 
     .main-navbar .container-fluid {
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
     }
 
+    /* Company Name */
     .main-navbar .navbar-brand {
-        font-size: clamp(14px, 4vw, 20px);
-        white-space: normal;
+        font-size: clamp(14px, 4vw, 18px);
+        white-space: nowrap;
+        flex-shrink: 1;
         min-width: 0;
     }
 
+    /* Hamburger Button */
     .main-navbar .navbar-toggler {
         flex-shrink: 0;
-        margin-left: 8px;
+        margin-left: auto;
+    }
+
+    /* Expanded Navigation Menu */
+    .main-navbar .navbar-collapse {
+        flex-basis: 100%;
+        width: 100%;
+    }
+
+    .main-navbar .navbar-nav {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .main-navbar .nav-link {
+        padding: 10px 15px;
     }
 
 }
