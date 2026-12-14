@@ -10,6 +10,15 @@
 // Service information for the prototype
 require_once __DIR__ . '/../includes/db_connect.php';
 
+// Generate the same custom detail table name used in Service Management.
+$serviceTypeTableName = static function ($serviceType) {
+    $normalizedType = strtolower((string)$serviceType);
+    $slug = trim(preg_replace('/[^a-z0-9]+/', '_', $normalizedType), '_');
+
+    return 'custom_service_' . substr($slug, 0, 30) . '_'
+        . substr(hash('sha256', $normalizedType), 0, 10);
+};
+
 // Retrieve service information from the database
 $sql = "
     SELECT
@@ -66,6 +75,70 @@ if ($result) {
                 $serviceName = $row['SERVICE_TYPE'] ?: 'Housekeeping Service';
                 $additionalDetail = '';
                 $detailLabel = 'Additional Information';
+
+                // Retrieve the custom detail table name.
+                $customTableName = $serviceTypeTableName($row['SERVICE_TYPE']);
+
+                // Find the custom detail column from the database.
+                $customColumnLookup = $conn->prepare(
+                    "SELECT COLUMN_NAME
+                    FROM INFORMATION_SCHEMA.COLUMNS
+                    WHERE TABLE_SCHEMA = DATABASE()
+                    AND TABLE_NAME = ?
+                    AND COLUMN_NAME <> 'SERVICE_ID'
+                    LIMIT 1"
+                );
+
+                $customColumnLookup->bind_param('s', $customTableName);
+                $customColumnLookup->execute();
+
+                $customColumnName = null;
+                $customColumnLookup->bind_result($customColumnName);
+
+                $customColumnFound = $customColumnLookup->fetch();
+
+                $customColumnLookup->close();
+
+                // Retrieve the custom detail value.
+                if (
+                    $customColumnFound
+                    && preg_match(
+                        '/^[A-Za-z][A-Za-z0-9_]{0,62}$/',
+                        (string)$customColumnName
+                    )
+                ) {
+                    $customColumnName = (string)$customColumnName;
+
+                    $customDetailStatement = $conn->prepare(
+                        "SELECT `{$customColumnName}`
+                        FROM `{$customTableName}`
+                        WHERE SERVICE_ID = ?
+                        LIMIT 1"
+                    );
+
+                    $customDetailStatement->bind_param(
+                        'i',
+                        $row['SERVICE_ID']
+                    );
+
+                    $customDetailStatement->execute();
+
+                    $customDetailValue = null;
+                    $customDetailStatement->bind_result($customDetailValue);
+
+                    if ($customDetailStatement->fetch()) {
+
+                        // Convert the database column name into a readable label.
+                        $detailLabel = ucwords(
+                            str_replace('_', ' ', $customColumnName)
+                        );
+
+                        $additionalDetail = $customDetailValue;
+                    }
+
+                    $customDetailStatement->close();
+                }
+
                 break;
         }
 

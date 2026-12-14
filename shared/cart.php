@@ -493,7 +493,7 @@ if ($isMember) {
 
         // Retrieve service name
         $row['service_name'] = $serviceTypes[$row['SERVICE_TYPE']]
-            ?? $row['SERVICE_DESCRIPTION'];
+            ?? $row['SERVICE_TYPE'];
 
         // Each database record represents one booking
         $row['qty'] = 1;
