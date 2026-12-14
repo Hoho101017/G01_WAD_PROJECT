@@ -106,9 +106,9 @@ mysqli_close($conn);
     <div class="dashboard-card">
         <img src="assets/images/booking-icon.png" class="dashboard-icon" alt="Booking">
         <div class="dashboard-card-container">
-            <h4><b>Booking </b></h4>
+            <h4><b>Service </b></h4>
             <p class="text-muted">Add, view, update and delete housekeeping services</p>
-            <a href="index.php?page=service_management" class="btn-secondary-rounded">Manage Bookings</a>
+            <a href="index.php?page=service_management" class="btn-secondary-rounded">Manage Services</a>
         </div>
     </div>
     <div class="dashboard-card">
