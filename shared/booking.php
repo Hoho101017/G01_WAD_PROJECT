@@ -105,7 +105,6 @@ $serviceTypes = [
     'R' => 'Regular Cleaning',
     'D' => 'Deep Cleaning',
     'M' => 'Move-in/Move-out Cleaning',
-    'C' => 'Customized Cleaning'
 ];
 
 // Retrieve available housekeeping services
