@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // 3. OTP format validation
     } elseif (!preg_match('/^[0-9]{6}$/', $otp)) {
-        $errorMessage = 'Enter the 6-digit password reset code.';
+        $errorMessage = 'Enter the 6-digit password verification code.';
 
     // 4. Empty password validation
     } elseif ($password === '') {
@@ -73,14 +73,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ) ||
             strcasecmp($otpData['email'], $emailValue) !== 0
         ) {
-            $errorMessage = 'The reset code is invalid or expired. Request a new code.';
+            $errorMessage = 'The verification code is invalid or expired. Request a new code.';
 
         // 8. Check OTP expiration
         } elseif (time() > $otpData['expires_at']) {
 
             unset($_SESSION['password_reset_otp']);
 
-            $errorMessage = 'The reset code is invalid or expired. Request a new code.';
+            $errorMessage = 'The verification code is invalid or expired. Request a new code.';
 
         // 9. Maximum OTP attempts validation
         } elseif ($otpData['attempts'] >= 5) {
