@@ -132,7 +132,7 @@ elseif (is_array($selectedCartIds) && count($selectedCartIds) > 0) {
                 'item_id' => (int) $row['ITEM_ID'],
                 'service_id' => (int) $row['SERVICE_ID'],
                 'service_name' => $serviceTypes[$serviceType]
-                    ?? $row['SERVICE_DESCRIPTION'],
+                    ?? $row['SERVICE_TYPE'],
                 'price' => (float) $row['SERVICE_PRICE'],
                 'workers' => $row['WORKER_NUMBER'],
                 'service_date' => $row['TEMP_SERVICE_DATE'],
@@ -193,7 +193,7 @@ elseif ($pendingBooking !== null) {
                 'item_id' => null,
                 'service_id' => (int) $row['SERVICE_ID'],
                 'service_name' => $serviceTypes[$serviceType]
-                    ?? $row['SERVICE_DESCRIPTION'],
+                    ?? $row['SERVICE_TYPE'],
                 'price' => (float) $row['SERVICE_PRICE'],
                 'workers' => $row['WORKER_NUMBER'],
                 'service_date' => $pendingBooking['service_date'] ?? '',
