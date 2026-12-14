@@ -1,16 +1,5 @@
 <?php
-// includes/mailer.php
-// Sends the site's emails through SMTP using PHPMailer.
-//
-// Interface:
-//   mail_password_otp($toEmail, $toName, $code, $validMinutes) -> bool
-//   mail_password_changed($toEmail, $toName)                   -> bool
-//   mail_signup_otp($toEmail, $code, $validMinutes)            -> bool   (sign-up email verification)
-//   mail_password_reset_otp($toEmail, $code, $validMinutes)    -> bool
-//   mail_booking_receipt(...)                                   -> bool
-//
-// Settings live in includes/mail_config.php (copy mail_config.sample.php).
-// With 'dev_log' => true no email is sent; the message is written to logs/mail.log instead.
+
 // Emails are sent through PHPMailer over SMTP.
 
 const MAIL_COMPANY = 'Madam Housekeeping Company';

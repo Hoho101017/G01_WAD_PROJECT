@@ -2,10 +2,10 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: sql203.infinityfree.com
--- Generation Time: Dec 14, 2026 at 01:36 AM
--- Server version: 11.8.10-MariaDB
--- PHP Version: 8.4.28
+-- Host: 127.0.0.1
+-- Generation Time: Dec 14, 2026 at 09:56 AM
+-- Server version: 10.11.19-MariaDB
+-- PHP Version: 8.5.13
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `if0_43683585_g01_wad_project`
+-- Database: `g01_wad_project`
 --
 
 -- --------------------------------------------------------
@@ -378,8 +378,7 @@ INSERT INTO `registered_member` (`CUSTOMER_ID`, `CUSTOMER_NAME`, `CUSTOMER_PHONE
 ('C778F820083F1', 'Charlotte Wang', '01941200777', 'No.92, Lot 1000, Taman Suria, 93050, Kuching, Sarawak', 'm-6146737@moe-dl.edu.my', '$2y$12$EQEs/a8rI5oSRrMAlOIAv.4gVLKPBwKrMtGYa98kh5gHoh.qPUZ/C', 'Female', '2003-06-03'),
 ('C7A3F92B81D4E6', 'Jee Hui Ying', '0123456789', '123, Jalan Banana, Taman Papaya, 90340, Kota Samarahan, Sarawak.', '104511@siswa.unimas.my', '$2y$10$94UuxU.Yz9ctSQnaK3tMsuEhhy0ENlqDm8hfa7wBoz/ZuoVRfeXty', 'Female', '2005-03-11'),
 ('C9B2E71A45F8D3', 'Lim Gek Hong', '0124567893', '321, Jalan Papaya, Taman Banana, 90450 Kuching, Sarawak. ', '104763@siswa.unimas.my', '$2y$10$SMzX./72uoq8UDJ0EzGzVO3XJ.O/8nZBdw6kIbK.zEDclPK0wyxky', 'Female', NULL),
-('C9E1E441B5213', 'Kelly Huang Yee Ying', '0135255888', 'Lot 32, Jalan Nanas, 93100, Kuching ,Sarawak', 'ponghiang77@gmail.com', '$2y$12$NsuWH3GB9Z62.7mNnFTBr.bPe6pEukrqXvuAve3qnK47p88pINRk.', 'Male', '2000-12-22'),
-('CCB749747625B', 'Daniel', '0123456789', 'Somewhere', 'm.d4n1el727@gmail.com', '$2y$12$I0/d.Aey6sGjOJHTqp8ne.qq1J2rUG4007Y4JKwiny2Rg4esVz8BK', 'Male', '2026-12-14');
+('C9E1E441B5213', 'Kelly Huang Yee Ying', '0135255888', 'Lot 32, Jalan Nanas, 93100, Kuching ,Sarawak', 'ponghiang77@gmail.com', '$2y$12$NsuWH3GB9Z62.7mNnFTBr.bPe6pEukrqXvuAve3qnK47p88pINRk.', 'Male', '2000-12-22');
 
 -- --------------------------------------------------------
 
@@ -512,7 +511,8 @@ ALTER TABLE `receipt`
 -- Indexes for table `registered_member`
 --
 ALTER TABLE `registered_member`
-  ADD PRIMARY KEY (`CUSTOMER_ID`);
+  ADD PRIMARY KEY (`CUSTOMER_ID`),
+  ADD UNIQUE KEY `CUSTOMER_PHONE` (`CUSTOMER_PHONE`);
 
 --
 -- Indexes for table `regular_cleaning`
