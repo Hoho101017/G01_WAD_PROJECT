@@ -158,6 +158,9 @@ mysqli_close($conn);
         <div class="dashboard-card-container">
             <h5><b>Total Bookings Today</b></h5>
             <h1 class="center-justification"><b><?php echo $total_bookings_today ?></b></h1>
+        </div>
+        <div class="dashboard-card-container">
+            <h5><b>Total Bookings (Past Week)</b></h5>
             <canvas id="chartBookingsWeek"></canvas>
         </div>
     </div>
