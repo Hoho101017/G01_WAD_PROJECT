@@ -105,7 +105,6 @@ $serviceTypes = [
     'R' => 'Regular Cleaning',
     'D' => 'Deep Cleaning',
     'M' => 'Move-in/Move-out Cleaning',
-    'C' => 'Customized Cleaning'
 ];
 
 // Retrieve available housekeeping services
@@ -204,7 +203,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bookingData = [
             'service_id' => (int) $selectedService['SERVICE_ID'],
             'service_name' => $serviceTypes[$selectedService['SERVICE_TYPE']]
-                ?? $selectedService['SERVICE_DESCRIPTION'],
+                ?? $selectedService[$row['SERVICE_TYPE']],
             'service_price' => (float) $selectedService['SERVICE_PRICE'],
             'customer_name' => $customerName,
             'customer_phone' => $customerPhone,
@@ -449,7 +448,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Display Selected Service Information
 $selectedServiceName = $selectedService //any service selected? If no service, display empty string(next 3rd line)
     ? ($serviceTypes[$selectedService['SERVICE_TYPE']] // Look up the service name from $serviceTypes
-        ?? $selectedService['SERVICE_DESCRIPTION'])
+        ?? $selectedService['SERVICE_TYPE']) // If not found, use the service type code
     : '';
 
 // Prepare WhatsApp Chat Link

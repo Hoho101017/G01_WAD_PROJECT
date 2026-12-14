@@ -637,6 +637,34 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
 
                     $message = 'Service deleted successfully.';
                     $messageType = 'success';
+
+                    if (!in_array($lockedServiceType, ['R', 'D', 'M'], true)) {
+                        try {
+                            $remainingTypeStatement = $conn->prepare(
+                                'SELECT SERVICE_ID
+                                 FROM cleaning_service
+                                 WHERE SERVICE_TYPE = ?
+                                 LIMIT 1'
+                            );
+                            $remainingTypeStatement->bind_param('s', $lockedServiceType);
+                            $remainingTypeStatement->execute();
+                            $remainingTypeStatement->store_result();
+                            $hasServicesOfType = $remainingTypeStatement->num_rows > 0;
+                            $remainingTypeStatement->close();
+
+                            if (!$hasServicesOfType) {
+                                $customTableName = $serviceTypeTableName($lockedServiceType);
+                                $conn->query("DROP TABLE IF EXISTS `{$customTableName}`");
+                            }
+                        } catch (mysqli_sql_exception $cleanupException) {
+                            error_log(
+                                'Custom service table cleanup failed: '
+                                . $cleanupException->getMessage()
+                            );
+                            $message = 'Service deleted successfully, but its extra details table could not be removed.';
+                            $messageType = 'warning';
+                        }
+                    }
                 }
             }
         } catch (mysqli_sql_exception $exception) {
